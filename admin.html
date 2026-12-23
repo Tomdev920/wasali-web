@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-2">
+<meta name="wasali-build" content="wz-admin-2026-12-23-3">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -604,16 +604,32 @@ window.WZ = (function(){
 
   var sess = readSession();
   var mail = emailOf(sess);
-  if (mail !== ADMIN.toLowerCase()) {
-    // not the owner: keep the dashboard hidden and send them to the login page
-    location.replace('index.html?next=admin');
+  var meta = (sess && sess.user && sess.user.user_metadata) || {};
+  var role0 = String(meta.role || meta.user_role || '').toLowerCase();
+  function bounce(){
     var g = $('#gate'); if (g) g.style.display = '';
-    return;
+    location.replace('index.html?next=admin.html');
   }
-  var g = $('#gate'); if (g) g.style.display = 'none';
-  var root = $('#admRoot'); if (root) root.classList.add('is-in');
-  var who = (sess.user.user_metadata && (sess.user.user_metadata.full_name || sess.user.user_metadata.name)) || 'أستاذ محمود';
-  txt('#whoName', who); txt('#helloName', who.split(' ')[0]);
+  function show(){
+    var g = $('#gate'); if (g) g.style.display = 'none';
+    var root = $('#admRoot'); if (root) root.classList.add('is-in');
+    var who = (meta.full_name || meta.name) || 'صاحب الشغل';
+    txt('#whoName', who); txt('#helloName', who.split(' ')[0]);
+  }
+  if (!sess || !(sess.user || sess.access_token)) { bounce(); return; }
+  if (role0 === 'admin' || mail === ADMIN.toLowerCase()) {
+    show();
+  } else if (sess.user && sess.user.id && window.supabase) {
+    // ask the database for the real role before letting anyone in
+    try {
+      supabase.createClient('https://ujqfrnwrjytbzgaufjmj.supabase.co',
+        'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB')
+        .from('profiles').select('role').eq('id', sess.user.id).maybeSingle()
+        .then(function(r){
+          if (r && r.data && String(r.data.role).toLowerCase() === 'admin') show(); else bounce();
+        }, function(){ bounce(); });
+    } catch(e) { bounce(); }
+  } else { bounce(); }
 
   // ---- settings (payment details the customer page reads)
   var SKEY = 'wz_settings';

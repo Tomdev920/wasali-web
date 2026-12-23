@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-home-2026-12-23-h11">
+<meta name="wasali-build" content="wz-home-2026-12-23-h12">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الرئيسية</title>
 <style>
@@ -481,6 +481,23 @@ h1,h2,h3,p{margin:0}
     }
     if(name){ el.textContent = String(name).trim().split(' ')[0]; }
   }catch(e){}
+})();
+</script><script>
+// ---- session guard: no session means the login page, with a way back
+(function(){
+  var page = (location.pathname.split('/').pop() || 'home.html');
+  if (page === 'index.html' || page === '') return;
+  var sess = null;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('-auth-token') !== -1) { sess = JSON.parse(localStorage.getItem(k) || 'null'); break; }
+    }
+  } catch (e) {}
+  var ok = !!(sess && (sess.user || sess.access_token));
+  if (!ok) {
+    location.replace('index.html?next=' + encodeURIComponent(page + (location.search || '')));
+  }
 })();
 </script><script>
 // ---- role-aware navbar: customer / courier / admin, from the signed-in session
