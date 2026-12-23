@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-6">
+<meta name="wasali-build" content="wz-admin-2026-12-23-7">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -510,10 +510,7 @@ h1,h2,h3,p{margin:0}
 
         <section class="acard" id="team">
           <h2 class="acard__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.4 19a5.6 5.6 0 0 1 11.2 0"/><path d="M16 6.4a3 3 0 0 1 0 5.6M17.6 19a5.4 5.4 0 0 0-1.8-4"/></svg>المناديب</h2>
-          <div class="adrv"><span class="adrv__av">أ</span><span class="adrv__n">أحمد سامي</span><span class="adrv__s">متاح الآن</span></div>
-          <div class="adrv"><span class="adrv__av">ك</span><span class="adrv__n">كريم عادل</span><span class="adrv__s">متاح الآن</span></div>
-          <div class="adrv"><span class="adrv__av">م</span><span class="adrv__n">محمد حسن</span><span class="adrv__s">متاح الآن</span></div>
-          <div class="adrv"><span class="adrv__av">ي</span><span class="adrv__n">يوسف إبراهيم</span><span class="adrv__s adrv__s--off">مشغول</span></div>
+          <div id="drivers"><p class="aempty">بنحمّل المناديب…</p></div>
         </section>
 
         <section class="acard" id="set">
@@ -928,7 +925,7 @@ window.WZDB = (function(){
     var cash = withCourier.reduce(function(s, o){ return s + (o.price || 0); }, 0);
     var transfers = l.filter(function(o){ return o.dbStatus === 'pending_transfer'; }).length;
     txt('#stOrders', ar(today.length) + ' طلب');
-    txt('#stOrdersD', needPrice ? ar(needPrice) + ' محتاج سعر' : 'كلها متسعّرة');
+    txt('#stOrdersD', !today.length ? 'مفيش طلبات النهاردة' : (needPrice ? ar(needPrice) + ' محتاج سعر' : 'كلها متسعّرة'));
     txt('#stMoney', ar(money) + ' ج');
     txt('#stMoneyD', transfers ? ar(transfers) + ' تحويل مستني تأكيد' : (confirmed.length ? ar(confirmed.length) + ' طلب مدفوع' : 'مفيش مدفوعات لسه'));
     txt('#stCash', ar(cash) + ' ج');
@@ -936,7 +933,22 @@ window.WZDB = (function(){
     txt('#stNew', ar(l.filter(function(o){ return o.status === 'pending_price'; }).length));
   }
 
-  function paintAll(){ paintOrders(); paintPayments(); paintStats(); }
+  function paintDrivers(){
+    var box = $('#drivers'); if (!box) return;
+    if (!window.WZDB) { box.innerHTML = '<p class="aempty">مفيش مناديب متسجلين لسه</p>'; return; }
+    WZDB.couriers().then(function(list){
+      if (!list) { box.innerHTML = '<p class="aempty">مش قادرين نجيب المناديب دلوقتي</p>'; return; }
+      if (!list.length) { box.innerHTML = '<p class="aempty">مفيش مناديب متسجلين لسه</p>'; return; }
+      box.innerHTML = list.map(function(c){
+        var initial = (c.name || 'م').trim().charAt(0);
+        return '<div class="adrv"><span class="adrv__av">' + initial + '</span>' +
+          '<span class="adrv__n">' + c.name + '</span>' +
+          '<span class="adrv__s' + (c.available ? '' : ' adrv__s--off') + '">' + (c.available ? 'متاح الآن' : 'مشغول') + '</span></div>';
+      }).join('');
+    });
+  }
+
+  function paintAll(){ paintOrders(); paintPayments(); paintStats(); paintDrivers(); }
   paintAll();
 
   // menu tabs
