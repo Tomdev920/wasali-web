@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta name="wasali-build" content="wz-2026-12-23-auth1-web">
+    <meta name="wasali-build" content="wz-2026-12-23-auth2-web">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>وصلي — تصميم الويب</title>
@@ -345,7 +345,7 @@ body { background: #FCDFD9; font-family: 'Cairo Wz', 'Cairo', system-ui, sans-se
                 </div>
 
                 <div class="wz-field" data-in style="--d:110ms">
-                    <label class="wz-label" for="wz-phone">رقم الموبايل</label>
+                    <label class="wz-label" for="wz-phone">الإيميل أو رقم الموبايل</label>
                     <div class="wz-input">
                         <span class="wz-input__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.6" width="10" height="18.8" rx="2.6"></rect><path d="M11 18.6h2"></path></svg></span>
                         <input id="wz-phone" type="tel" placeholder="01xxxxxxxxx" dir="ltr" autocomplete="tel">
@@ -522,6 +522,7 @@ window.addEventListener('resize', fit);
             });
 
         req.then(function (res) {
+            if (!res.error) { try { say('تمام، دخلت — ثانية واحدة ونوديك على صفحتك', true); } catch(e) {} }
             if (res.error) {
                 var t = (res.error.message || '').toLowerCase();
                 busy(false);
@@ -543,7 +544,17 @@ window.addEventListener('resize', fit);
                 busy(false);
                 return say('\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0639\u0645\u0644 \u0628\u0633 \u0645\u062d\u062a\u0627\u062c \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0625\u064a\u0645\u064a\u0644');
             }
-            window.location.href = 'home.html';
+            window.(function(){
+              var nx = ''; try { nx = new URLSearchParams(location.search).get('next') || ''; } catch(e) {}
+              if (nx && /^[a-z0-9_-]+\.html/i.test(nx)) { location.href = nx; return; }
+              var to = 'home.html';
+              try {
+                sb.from('profiles').select('role').eq('id', res.data.user.id).maybeSingle().then(function(r){
+                  if (r && r.data && String(r.data.role).toLowerCase() === 'admin') location.href = 'admin.html';
+                  else location.href = 'home.html';
+                }, function(){ location.href = 'home.html'; });
+              } catch(e) { location.href = to; }
+            })();
         }).catch(function () {
             busy(false);
             say('\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u2014 \u062c\u0631\u0628 \u062a\u0627\u0646\u064a');
