@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-track-2026-12-23-4">
+<meta name="wasali-build" content="wz-track-2026-12-23-5">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -613,7 +613,50 @@ h1,h2,h3,p{margin:0}
   var qid = '';
   try { qid = (new URLSearchParams(location.search).get('id') || '').toUpperCase(); } catch(e) {}
   var O = DATA[qid] || DATA['WS-2847'];
+  // the real order, if this id is in the shared store (customer + driver pages write it)
+  (function(){
+    try {
+      var list = JSON.parse(localStorage.getItem('wz_orders_v1') || '[]') || [];
+      var key = String(qid).replace('#', '');
+      var o = null;
+      for (var i = 0; i < list.length; i++) { if (String(list[i].id).replace('#', '') === key) { o = list[i]; } }
+      if (!o) return;
+      O.__found = true;
+      var AR = function(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+      var ST = {
+        draft:            ['مسودة', 'حالة الطلب الآن: الطلب لسه متبعتش', ''],
+        pending_price:    ['مستني الموافقة على السعر', 'حالة الطلب الآن: مستني صاحب الشغل يحدد سعر التوصيل', ''],
+        pending_payment:  ['مستني الدفع', 'حالة الطلب الآن: مستني دفع سعر التوصيل', ''],
+        pending_transfer: ['مستني تأكيد التحويل', 'حالة الطلب الآن: مستني تأكيد التحويل', ''],
+        confirmed:        ['قيد التوصيل', 'حالة الطلب الآن: المندوب في الطريق إليك', '٢٠'],
+        cancelled:        ['ملغي', 'حالة الطلب الآن: تم إلغاء الطلب', '']
+      }[o.status] || ['قيد التوصيل', 'حالة الطلب الآن: المندوب في الطريق إليك', '٢٠'];
+      O.id = String(o.id).replace('#', '');
+      O.stateLabel = ST[0]; O.banner = ST[1]; O.count = ST[2];
+      if (o.price) O.price = AR(o.price);
+      if (o.title) O.sum.title = o.title;
+      if (o.from) O.sum.from = o.from;
+      if (o.to) O.sum.to = o.to;
+      if (o.phone) O.sum.phone = String(o.phone);
+      if (o.type === 'ride') O.sum.type = 'مشاوير';
+      else if (o.type === 'buy') O.sum.type = 'شراء من محل';
+      else O.sum.type = 'توصيل حاجة';
+      if (o.method === 'cash') O.pay = { op: 'كاش عند التسليم', num: '—' };
+      else if (o.method === 'instapay') O.pay = { op: 'انستاباي', num: 'wasali@instapay' };
+      var stage = o.driverStage || '';
+      if (stage === 'delivered') {
+        O.stateLabel = 'تم التسليم'; O.banner = 'حالة الطلب الآن: تم التسليم، شكرًا ليك'; O.count = '';
+        O.steps = O.steps.map(function(s){ return { label: s.label, time: s.time, icon: s.icon, state: 'done' }; });
+      } else if (stage === 'picked') {
+        O.stateLabel = 'في الطريق'; O.banner = 'حالة الطلب الآن: المندوب استلم الطلب وفي الطريق إليك';
+        O.steps = O.steps.map(function(s, i){ return { label: s.label, time: s.time, icon: s.icon, state: i < 2 ? 'done' : (i === 2 ? 'now' : 'todo') }; });
+      } else if (o.status === 'cancelled') {
+        O.steps = O.steps.map(function(s){ return { label: s.label, time: s.time, icon: s.icon, state: 'todo' }; });
+      }
+    } catch (e) {}
+  })();
 
+  if (qid && !O.__found) { O.id = String(qid).replace(/^#+/, ''); }
   var sayEl = document.getElementById('notice'), sayT = null;
   function say(msg){ if(!sayEl) return; sayEl.textContent = msg; sayEl.className = 'notice is-on'; clearTimeout(sayT); sayT = setTimeout(function(){ sayEl.className = 'notice'; }, 5200); }
   window.wzSay = say;

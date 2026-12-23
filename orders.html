@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-5">
+<meta name="wasali-build" content="wz-orders-2026-12-23-6">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -480,6 +480,8 @@ h1,h2,h3,p{margin:0}
 .live__pill--red{background:#FDECEA;color:#B3261E;border:1px solid #F6CFCA}
 .live__pill--red i{background:#E23B2E}
 .live__acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.drow{cursor:pointer}
+.drow:hover{background:#FFFBF8}
 .live__acts:empty{display:none}
 .oact{flex:1 1 160px;height:44px;border-radius:12px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .oact--ok{background:var(--grad);color:#fff;box-shadow:0 14px 26px -18px rgba(244,82,12,.95)}
@@ -732,7 +734,7 @@ window.WZ = (function(){
     });
     list.innerHTML = rows.map(function(o){
       var ok = o.st === 'done';
-      return '<li class="drow' + (ok ? '' : ' drow--no') + '">' +
+      return '<li class="drow' + (ok ? '' : ' drow--no') + '" data-go="track.html?id=' + encodeURIComponent(o.id) + '" role="link" tabindex="0">' +
         '<span class="drow__ic">' + (ICONS[o.icon] || ICONS.box) + '</span>' +
         '<div class="drow__b"><h3 class="drow__t">' + o.title + '</h3>' +
         '<p class="drow__m">' + o.id + ' <span class="dot"></span> ' + o.when + '</p></div>' +
@@ -741,6 +743,18 @@ window.WZ = (function(){
       '</li>';
     }).join('');
   }
+
+  [].forEach.call(document.querySelectorAll('#doneList'), function(list){
+    list.addEventListener('click', function(e){
+      var row = e.target.closest ? e.target.closest('[data-go]') : null;
+      if (row) location.href = row.getAttribute('data-go');
+    });
+    list.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var row = e.target.closest ? e.target.closest('[data-go]') : null;
+      if (row) { e.preventDefault(); location.href = row.getAttribute('data-go'); }
+    });
+  });
 
   var sayEl = document.getElementById('notice'), sayT = null;
   function say(msg){
