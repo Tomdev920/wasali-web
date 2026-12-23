@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-3">
+<meta name="wasali-build" content="wz-admin-2026-12-23-4">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -617,9 +617,8 @@ window.WZ = (function(){
     txt('#whoName', who); txt('#helloName', who.split(' ')[0]);
   }
   if (!sess || !(sess.user || sess.access_token)) { bounce(); return; }
-  if (role0 === 'admin' || mail === ADMIN.toLowerCase()) {
-    show();
-  } else if (sess.user && sess.user.id && window.supabase) {
+  // authorization comes from the profiles row the database controls, never from user_metadata
+  if (sess.user && sess.user.id && window.supabase) {
     // ask the database for the real role before letting anyone in
     try {
       supabase.createClient('https://ujqfrnwrjytbzgaufjmj.supabase.co',
