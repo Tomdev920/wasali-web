@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-5">
+<meta name="wasali-build" content="wz-admin-2026-12-23-6">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -480,9 +480,9 @@ h1,h2,h3,p{margin:0}
     <p class="ahello">صباح الخير، <span id="helloName" style="display:inline">أستاذ محمود</span> 👋<span>دي ملخص شغلك النهاردة</span></p>
 
     <div class="astats">
-      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8h14.8l-1.2 11.2H5.8z"/><path d="M8.8 8V6.4a3.2 3.2 0 0 1 6.4 0V8"/></svg></span><div><p class="astat__v" id="stOrders">٢٤ طلب</p><p class="astat__l">طلبات النهاردة</p><p class="astat__d">↑ ١٢٪ عن امبارح</p></div></div>
-      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.4v5.2M17.8 9.4v5.2"/></svg></span><div><p class="astat__v" id="stMoney">١,٨٥٠ ج</p><p class="astat__l">مكسب النهاردة</p><p class="astat__d">↑ ٨٪ عن امبارح</p></div></div>
-      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.6"/><path d="M3 10.2h18"/><circle cx="16.6" cy="14.4" r="1.1"/></svg></span><div><p class="astat__v" id="stCash">٣,٤٢٠ ج</p><p class="astat__l">كاش مع المندوبين</p></div></div>
+      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8h14.8l-1.2 11.2H5.8z"/><path d="M8.8 8V6.4a3.2 3.2 0 0 1 6.4 0V8"/></svg></span><div><p class="astat__v" id="stOrders">٠ طلب</p><p class="astat__l">طلبات النهاردة</p><p class="astat__d" id="stOrdersD">مفيش طلبات لسه</p></div></div>
+      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.4v5.2M17.8 9.4v5.2"/></svg></span><div><p class="astat__v" id="stMoney">٠ ج</p><p class="astat__l">فلوس متأكدة النهاردة</p><p class="astat__d" id="stMoneyD">مفيش مدفوعات لسه</p></div></div>
+      <div class="astat"><span class="astat__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.6"/><path d="M3 10.2h18"/><circle cx="16.6" cy="14.4" r="1.1"/></svg></span><div><p class="astat__v" id="stCash">٠ ج</p><p class="astat__l">كاش مع المندوبين</p><p class="astat__d" id="stCashD">مفيش كاش لسه</p></div></div>
     </div>
 
     <div class="aflow">
@@ -917,11 +917,22 @@ window.WZDB = (function(){
 
   function paintStats(){
     var l = all();
-    var today = l.length;
-    var money = l.reduce(function(s, o){ return s + (o.status === 'confirmed' ? (o.price || 0) : 0); }, 0);
-    txt('#stOrders', ar(today) + ' طلب');
+    var now = new Date();
+    var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var isToday = function(o){ return o.createdAt >= startToday; };
+    var today = l.filter(isToday);
+    var needPrice = today.filter(function(o){ return o.dbStatus === 'pending_price'; }).length;
+    var confirmed = today.filter(function(o){ return o.dbStatus === 'confirmed'; });
+    var money = confirmed.reduce(function(s, o){ return s + (o.price || 0); }, 0);
+    var withCourier = l.filter(function(o){ return o.dbStatus === 'picked_up' || o.dbStatus === 'delivered'; });
+    var cash = withCourier.reduce(function(s, o){ return s + (o.price || 0); }, 0);
+    var transfers = l.filter(function(o){ return o.dbStatus === 'pending_transfer'; }).length;
+    txt('#stOrders', ar(today.length) + ' طلب');
+    txt('#stOrdersD', needPrice ? ar(needPrice) + ' محتاج سعر' : 'كلها متسعّرة');
     txt('#stMoney', ar(money) + ' ج');
-    txt('#stCash', ar(money) + ' ج');
+    txt('#stMoneyD', transfers ? ar(transfers) + ' تحويل مستني تأكيد' : (confirmed.length ? ar(confirmed.length) + ' طلب مدفوع' : 'مفيش مدفوعات لسه'));
+    txt('#stCash', ar(cash) + ' ج');
+    txt('#stCashD', withCourier.length ? ar(withCourier.length) + ' طلب مع المندوب' : 'مفيش كاش لسه');
     txt('#stNew', ar(l.filter(function(o){ return o.status === 'pending_price'; }).length));
   }
 
