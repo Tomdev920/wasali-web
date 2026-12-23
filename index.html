@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta name="wasali-build" content="wz-2026-12-23-1728-web">
+    <meta name="wasali-build" content="wz-2026-12-23-auth1-web">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>وصلي — تصميم الويب</title>
@@ -451,20 +451,106 @@ window.addEventListener('resize', fit);
     fit();
 })();
 </script>
-<!-- temporary: pressing the login button goes straight to the home page, no validation -->
+<!-- auth: real sign up / sign in against Supabase (replaces the temporary shortcut) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function () {
-  var btn = document.querySelector('.wz-submit, .wa-submit');
-  if (!btn) { return; }
-  btn.addEventListener('click', function () {
-    var box = btn.closest ? btn.closest('[data-mode]') : null;
-    var mode = box ? box.getAttribute('data-mode') : '';
-    var label = (btn.textContent || '').trim();
-    if (mode === 'login' || label === '\u062f\u062e\u0648\u0644') {
-      window.location.href = 'home.html';
+    var SUPABASE_URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
+    var SUPABASE_ANON_KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
+    var PHONE_DOMAIN = 'phone.wasali.app';
+
+    var submit = document.querySelector('.wz-submit, .wa-submit');
+    var nameEl = document.getElementById('wz-name') || document.getElementById('wa-name');
+    var idEl = document.getElementById('wz-phone') || document.getElementById('wa-phone');
+    var passEl = document.getElementById('wz-pass') || document.getElementById('wa-pass');
+    if (!submit || !idEl || !passEl) { return; }
+
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    var msg = document.createElement('p');
+    msg.setAttribute('dir', 'rtl');
+    msg.setAttribute('role', 'status');
+    msg.style.cssText = 'margin:10px 2px 0;font-size:13px;font-weight:700;line-height:1.7;text-align:center;color:#C0392B;min-height:0';
+    submit.parentNode.insertBefore(msg, submit.nextSibling);
+
+    function mode() {
+        var box = submit.closest('[data-mode]') || document.body;
+        var m = box.getAttribute('data-mode');
+        if (m) { return m; }
+        return (submit.textContent || '').trim() === '\u062f\u062e\u0648\u0644' ? 'login' : 'signup';
     }
-  });
+    function say(text, good) {
+        msg.textContent = text || '';
+        msg.style.color = good ? '#1E8449' : '#C0392B';
+    }
+    function busy(on) {
+        submit.disabled = on;
+        submit.style.opacity = on ? '.65' : '';
+    }
+    function emailFor(value) {
+        var v = (value || '').trim();
+        if (v.indexOf('@') > -1) { return v.toLowerCase(); }
+        var digits = v.replace(/[^0-9]/g, '');
+        return digits ? digits + '@' + PHONE_DOMAIN : '';
+    }
+
+    submit.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+
+        var which = mode();
+        var ident = (idEl.value || '').trim();
+        var pass = passEl.value || '';
+        var fullName = nameEl ? (nameEl.value || '').trim() : '';
+
+        if (!ident) { return say('\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0648 \u0627\u0644\u0625\u064a\u0645\u064a\u0644'); }
+        if (pass.length < 6) { return say('\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0633\u0631\u064a \u0644\u0627\u0632\u0645 6 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644'); }
+        if (which !== 'login' && !fullName) { return say('\u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643'); }
+
+        var email = emailFor(ident);
+        if (!email) { return say('\u0631\u0642\u0645 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0648 \u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0645\u0634 \u0635\u062d'); }
+
+        busy(true);
+        say('\u0644\u062d\u0637\u0629\u2026', true);
+
+        var req = (which === 'login')
+            ? sb.auth.signInWithPassword({ email: email, password: pass })
+            : sb.auth.signUp({
+                email: email,
+                password: pass,
+                options: { data: { full_name: fullName, phone: ident.indexOf('@') > -1 ? '' : ident } }
+            });
+
+        req.then(function (res) {
+            if (res.error) {
+                var t = (res.error.message || '').toLowerCase();
+                busy(false);
+                if (t.indexOf('invalid login') > -1 || t.indexOf('invalid credentials') > -1) {
+                    return say('\u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0633\u0631\u064a \u063a\u0644\u0637');
+                }
+                if (t.indexOf('already registered') > -1 || t.indexOf('already been registered') > -1) {
+                    return say('\u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0644\u0641\u0639\u0644 \u2014 \u0627\u062f\u062e\u0644 \u0645\u0646 \u062a\u0627\u0628 \u0627\u0644\u062f\u062e\u0648\u0644');
+                }
+                if (t.indexOf('rate limit') > -1 || t.indexOf('too many') > -1) {
+                    return say('\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u0643\u062a\u064a\u0631 \u2014 \u0627\u0633\u062a\u0646\u0649 \u062f\u0642\u064a\u0642\u0629 \u0648\u062c\u0631\u0628 \u062a\u0627\u0646\u064a');
+                }
+                if (t.indexOf('valid email') > -1 || t.indexOf('unable to validate email') > -1) {
+                    return say('\u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0645\u0634 \u0635\u062d');
+                }
+                return say('\u0645\u0634 \u0642\u062f\u0631\u0646\u0627 \u0646\u0643\u0645\u0644 \u2014 \u062c\u0631\u0628 \u062a\u0627\u0646\u064a');
+            }
+            if (which !== 'login' && (!res.data || !res.data.session)) {
+                busy(false);
+                return say('\u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u062a\u0639\u0645\u0644 \u0628\u0633 \u0645\u062d\u062a\u0627\u062c \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0625\u064a\u0645\u064a\u0644');
+            }
+            window.location.href = 'home.html';
+        }).catch(function () {
+            busy(false);
+            say('\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u2014 \u062c\u0631\u0628 \u062a\u0627\u0646\u064a');
+        });
+    }, true);
 })();
 </script>
+
 </body>
 </html>
