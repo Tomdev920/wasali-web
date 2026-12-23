@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-4">
+<meta name="wasali-build" content="wz-admin-2026-12-23-5">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -575,8 +575,157 @@ window.WZ = (function(){
   return {KEY:KEY, LABEL:LABEL, TONE:TONE, all:all, get:get, create:create, patch:patch, setStatus:setStatus, next:next,
           label:function(s){ return LABEL[s]||LABEL.draft; }, tone:function(s){ return TONE[s]||'grey'; }};
 })();
-</script>
-<script>
+</script><script>/* وصلي — one data layer. Supabase when there is a session, localStorage as the offline fallback. */
+window.WZDB = (function(){
+  var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
+  var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
+  var sb = null;
+  try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
+  var cache = { user: null, role: 'customer' };
+  // DB status <-> page status
+  var TO_DB = { pending_payment: 'awaiting_payment' };
+  var TO_PAGE = { awaiting_payment: 'pending_payment' };
+  function pageStatus(s){ return TO_PAGE[s] || s; }
+  function dbStatus(s){ return TO_DB[s] || s; }
+
+  async function session(){
+    if (!sb) return null;
+    try { var r = await sb.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
+  }
+  async function me(){
+    var s = await session();
+    if (!s || !s.user) return null;
+    cache.user = s.user;
+    var role = ((s.user.user_metadata && (s.user.user_metadata.role || s.user.user_metadata.user_role)) || '').toLowerCase();
+    if (!role) {
+      try {
+        var p = await sb.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle();
+        if (p && p.data) { role = (p.data.role || '').toLowerCase(); cache.profile = p.data; }
+      } catch(e) {}
+    }
+    cache.role = role || 'customer';
+    return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
+  }
+
+  function mapOrder(o){
+    return {
+      id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
+      uuid: o.id,
+      orderNo: o.order_no,
+      type: o.kind,
+      title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
+      from: o.pickup_address,
+      to: o.dropoff_address,
+      customer: o.customer_name,
+      phone: o.customer_phone,
+      method: o.payment_method || 'cash',
+      price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
+      status: pageStatus(o.status),
+      dbStatus: o.status,
+      courier: o.courier_id || null,
+      driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
+      when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
+      createdAt: o.created_at ? new Date(o.created_at).getTime() : 0,
+      screenshot: o.payment_ref || null,
+      raw: o
+    };
+  }
+
+  async function orders(){
+    var u = await me(); if (!u) return null;
+    var q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
+    if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
+    else if (u.role !== 'admin') q = q.eq('customer_id', u.id);
+    var r = await q;
+    if (r.error) return null;
+    return (r.data || []).map(mapOrder);
+  }
+
+  async function createOrder(o){
+    var u = await me(); if (!u) return null;
+    var row = {
+      customer_id: u.id,
+      kind: o.type || 'deliver',
+      title: o.title || 'طلب',
+      pickup_address: o.from || '—',
+      dropoff_address: o.to || '—',
+      customer_name: o.customer || (u.profile && u.profile.full_name) || '',
+      customer_phone: o.phone || (u.profile && u.profile.phone) || '',
+      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
+      status: 'pending_price'
+    };
+    var r = await sb.from('orders').insert(row).select().single();
+    if (r.error) return null;
+    return mapOrder(r.data);
+  }
+
+  async function update(idOrUuid, patch){
+    var uuid = String(idOrUuid).indexOf('-') !== -1 ? idOrUuid : null;
+    if (!uuid) {
+      var list = await orders(); if (!list) return null;
+      var hit = list.filter(function(x){ return x.id === idOrUuid || x.orderNo === idOrUuid; })[0];
+      if (!hit) return null; uuid = hit.uuid;
+    }
+    var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
+    if (r.error) return null;
+    return mapOrder(r.data);
+  }
+  function setStatus(id, s, extra){ return update(id, Object.assign({ status: dbStatus(s) }, extra || {})); }
+  function setPrice(id, price){ return update(id, { price: price, delivery_fee: price, status: 'awaiting_payment' }); }
+
+  async function settings(){
+    if (!sb) return null;
+    try { var r = await sb.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  async function saveSettings(row){
+    if (!sb) return null;
+    var u = await me(); if (!u || u.role !== 'admin') return null;
+    var r = await sb.from('payment_settings').update(Object.assign({ updated_by: u.id, updated_at: new Date().toISOString() }, row)).eq('id', true).select().single();
+    return (r && r.data) || null;
+  }
+
+  async function couriers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('couriers').select('profile_id, vehicle, active, profiles(full_name, phone, avatar_url)').eq('active', true).limit(40);
+      if (r.error) return null;
+      var rows = r.data || [];
+      var av = await sb.from('courier_availability').select('profile_id, is_available, is_online');
+      var map = {};
+      (av.data || []).forEach(function(a){ map[a.profile_id] = a; });
+      return rows.map(function(c){
+        var p = c.profiles || {};
+        return { id: c.profile_id, name: p.full_name || 'مندوب', phone: p.phone || '',
+                 vehicle: c.vehicle || '', available: !!(map[c.profile_id] && map[c.profile_id].is_available) };
+      });
+    } catch(e){ return null; }
+  }
+  async function favorites(){
+    if (!sb) return null;
+    var u = await me(); if (!u) return null;
+    try {
+      var r = await sb.from('customer_favorites').select('courier_id').eq('customer_id', u.id);
+      if (r.error) return null;
+      return (r.data || []).map(function(x){ return x.courier_id; });
+    } catch(e){ return null; }
+  }
+  async function addFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').insert({ customer_id: u.id, courier_id: courierId });
+    return !r.error;
+  }
+  async function removeFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').delete().eq('customer_id', u.id).eq('courier_id', courierId);
+    return !r.error;
+  }
+
+  return { sb: sb, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
+           couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
+           pageStatus: pageStatus, mapOrder: mapOrder };
+})();
+</script><script>
 (function(){
   var ADMIN = 'tameermohamed303@gmail.com';
   function $(s){ return document.querySelector(s); }
@@ -635,6 +784,13 @@ window.WZ = (function(){
   var DEF = { holder: 'وصلي', etisalat: '01112345678', vodafone: '01012345678', instapay: 'wasali@instapay' };
   function readSet(){ try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(SKEY) || 'null') || {}); } catch(e){ return Object.assign({}, DEF); } }
   var SET = readSet();
+  if (window.WZDB) {
+    WZDB.settings().then(function(row){
+      if (!row) return;
+      SET = { holder: row.holder_name || '', etisalat: row.etisalat_number || '', vodafone: row.vodafone_number || '', instapay: row.instapay_handle || '' };
+      paintSet();
+    });
+  }
   function paintSet(){
     $('#sHolder').value = SET.holder || '';
     $('#sEtisalat').value = SET.etisalat || '';
@@ -658,12 +814,22 @@ window.WZ = (function(){
     SET = { holder: h, etisalat: e1, vodafone: v1, instapay: ip };
     try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch(e){}
     $('#setOk').style.display = '';
-    toast('اتحفظت بيانات الدفع، والعميل هيشوفها فورًا');
+    if (window.WZDB) {
+      WZDB.saveSettings({ holder_name: h, etisalat_number: e1, vodafone_number: v1, instapay_handle: ip }).then(function(r){
+        toast(r ? 'اتحفظت بيانات الدفع، والعميل هيشوفها فورًا' : 'اتحفظت محليًا، والنشر على السيرفر فشل');
+      });
+    } else { toast('اتحفظت بيانات الدفع، والعميل هيشوفها فورًا'); }
   });
 
   // ---- orders
-  function all(){ return (window.WZ ? WZ.all() : []); }
+  var DBLIST = null;
+  function all(){ return DBLIST || (window.WZ ? WZ.all() : []); }
+  function reload(){
+    if (!window.WZDB) return;
+    WZDB.orders().then(function(l){ if (l) { DBLIST = l; paintAll(); } });
+  }
   function seed(){
+    if (true) return;   // the dashboard reads the database now; the demo seed is kept only for offline work
     if (!window.WZ || WZ.all().length) return;
     WZ.create({ id: '#2847', type: 'deliver', title: 'شنطة ملابس', customer: 'أحمد الشريف', phone: '01001234567', from: 'مدينة نصر - عباس العقاد', to: 'المعادي - شارع ٩', method: 'etisalat', price: null, status: 'pending_price', when: 'النهاردة ٨:١٠ م' });
     WZ.create({ id: '#2846', type: 'buy', title: 'دوا من الصيدلية', customer: 'سارة محمد', phone: '01119876543', from: 'مدينة نصر - الحي السادس', to: 'روكسي - شارع ٣', method: 'etisalat', price: null, status: 'pending_price', when: 'النهاردة ٨:٠٥ م' });
@@ -671,6 +837,7 @@ window.WZ = (function(){
     WZ.create({ id: '#2844', type: 'buy', title: '٣ أصناف من السوبر ماركت', customer: 'عمر فاروق', phone: '01098765432', from: 'سوبر ماركت الأمانة', to: 'المنصورة - شارع الجمهورية', method: 'etisalat', price: 250, status: 'pending_transfer', screenshot: 'screenshot_tahweel.jpg', when: 'النهاردة ٧:٥٨ م' });
   }
   seed();
+  reload();
 
   var q = '';
   var searchEl = $('#search');
@@ -706,9 +873,11 @@ window.WZ = (function(){
         var val = parseInt(inp.value, 10);
         if (!val || val <= 0) { toast('اكتب سعر التوصيل الأول'); inp.focus(); return; }
         var id = b.getAttribute('data-send');
-        if (window.WZ) WZ.setStatus(id, 'pending_payment', { price: val });
-        toast('اتبعت السعر للعميل، مستني موافقته');
-        paintAll();
+        if (DBLIST && window.WZDB) {
+          WZDB.setPrice(id, val).then(function(r){ toast(r ? 'اتبعت السعر للعميل، مستني موافقته' : 'مقدرناش نحفظ السعر، جرب تاني'); reload(); });
+        } else if (window.WZ) {
+          WZ.setStatus(id, 'pending_payment', { price: val }); paintAll();
+        }
       });
     });
   }
@@ -730,14 +899,18 @@ window.WZ = (function(){
     }).join('');
     $$('#payments [data-ok]').forEach(function(b){
       b.addEventListener('click', function(){
-        if (window.WZ) WZ.setStatus(b.getAttribute('data-ok'), 'confirmed');
-        toast('اتأكد التحويل، المندوب هيتحرك'); paintAll();
+        var oid = b.getAttribute('data-ok');
+        if (DBLIST && window.WZDB) {
+          WZDB.setStatus(oid, 'confirmed').then(function(r){ toast(r ? 'اتأكد التحويل، المندوب هيتحرك' : 'مقدرناش نأكد، جرب تاني'); reload(); });
+        } else { if (window.WZ) WZ.setStatus(oid, 'confirmed'); toast('اتأكد التحويل'); paintAll(); }
       });
     });
     $$('#payments [data-no]').forEach(function(b){
       b.addEventListener('click', function(){
-        if (window.WZ) WZ.setStatus(b.getAttribute('data-no'), 'pending_payment', { rejectReason: 'الصورة مش واضحة' });
-        toast('اترفض التحويل، وبلغنا العميل'); paintAll();
+        var oid2 = b.getAttribute('data-no');
+        if (DBLIST && window.WZDB) {
+          WZDB.setStatus(oid2, 'pending_payment', { cancel_reason: 'الصورة مش واضحة' }).then(function(r){ toast(r ? 'اترفض التحويل، وبلغنا العميل' : 'مقدرناش نرفض، جرب تاني'); reload(); });
+        } else { if (window.WZ) WZ.setStatus(oid2, 'pending_payment'); toast('اترفض التحويل'); paintAll(); }
       });
     });
   }
