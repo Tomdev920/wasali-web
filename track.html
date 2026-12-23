@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-track-2026-12-23-7">
+<meta name="wasali-build" content="wz-track-2026-12-23-8">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -657,6 +657,42 @@ h1,h2,h3,p{margin:0}
   })();
 
   if (qid && !O.__found) { O.id = String(qid).replace(/^#+/, ''); }
+  // signed in: the row is the truth — same order number, price and status as the other pages
+  (async function(){
+    if (!window.WZDB) return;
+    try {
+      var list = await WZDB.orders();
+      if (!list || !list.length) return;
+      var want = String(qid).replace(/^#+/, '').toLowerCase();
+      var o = list.filter(function(x){
+        return String(x.orderNo || '').toLowerCase().indexOf(want) !== -1 || x.uuid === qid;
+      })[0];
+      if (!o) return;
+      var AR = function(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+      var LBL = { draft:'مسودة', pending_price:'مستني الموافقة على السعر', pending_payment:'مستني الدفع',
+                  pending_transfer:'مستني تأكيد التحويل', confirmed:'قيد التوصيل', cancelled:'ملغي' };
+      O.id = String(o.orderNo || o.id).replace(/^#?WS-/, '');
+      O.stateLabel = LBL[o.status] || 'قيد التوصيل';
+      O.banner = 'حالة الطلب الآن: ' + O.stateLabel;
+      if (o.price != null) { O.price = AR(o.price); }
+      if (o.title) O.sum.title = o.title;
+      if (o.from) O.sum.from = o.from;
+      if (o.to) O.sum.to = o.to;
+      if (o.phone) O.sum.phone = String(o.phone);
+      O.sum.type = o.type === 'ride' ? 'مشاوير' : (o.type === 'buy' ? 'شراء من محل' : 'توصيل حاجة');
+      if (!o.courier) {
+        O.courier = { name: 'مفيش مندوب لسه', letter: '؟', rating: '—', reviews: '—', vehicle: 'هنبلغك أول ما مندوب يستلم', phone: '' };
+      }
+      t('orderId', '#' + O.id); t('footId', O.id);
+      t('statePillT', O.stateLabel); h('headEta', 'الوصول المتوقع يتحدث مع موقع المندوب');
+      t('bannerTxt', O.banner); t('bannerCount', '');
+      t('priceV', O.price); t('sumPrice', O.price);
+      t('courName', O.courier.name); t('courL', O.courier.letter);
+      t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
+      t('sumTitle', O.sum.title); t('sumType', O.sum.type);
+      t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
+    } catch(e) {}
+  })();
   var sayEl = document.getElementById('notice'), sayT = null;
   function say(msg){ if(!sayEl) return; sayEl.textContent = msg; sayEl.className = 'notice is-on'; clearTimeout(sayT); sayT = setTimeout(function(){ sayEl.className = 'notice'; }, 5200); }
   window.wzSay = say;
