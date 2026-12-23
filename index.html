@@ -451,5 +451,20 @@ window.addEventListener('resize', fit);
     fit();
 })();
 </script>
+<!-- temporary: pressing the login button goes straight to the home page, no validation -->
+<script>
+(function () {
+  var btn = document.querySelector('.wz-submit, .wa-submit');
+  if (!btn) { return; }
+  btn.addEventListener('click', function () {
+    var box = btn.closest ? btn.closest('[data-mode]') : null;
+    var mode = box ? box.getAttribute('data-mode') : '';
+    var label = (btn.textContent || '').trim();
+    if (mode === 'login' || label === '\u062f\u062e\u0648\u0644') {
+      window.location.href = 'home.html';
+    }
+  });
+})();
+</script>
 </body>
 </html>
