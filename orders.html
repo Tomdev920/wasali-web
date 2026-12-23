@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-9">
+<meta name="wasali-build" content="wz-orders-2026-12-23-10">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -891,7 +891,7 @@ window.WZDB = (function(){
   function paintDone(){
     var list = document.getElementById('doneList');
     if (!list) return;
-    var rows = HISTORY.slice();
+    var rows = DBLIST ? [] : HISTORY.slice();   // no invented history when the real rows are there
     LIVE.forEach(function(o){
       if (o.status === 'confirmed' || o.status === 'cancelled') {
         rows.unshift({ id: o.id, title: o.title || 'طلب', icon: 'box', price: o.price ? AR(o.price) : '—',

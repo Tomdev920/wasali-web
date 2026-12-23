@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-track-2026-12-23-8">
+<meta name="wasali-build" content="wz-track-2026-12-23-9">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -501,7 +501,7 @@ h1,h2,h3,p{margin:0}
       </div>
       <div class="trk__right">
         <span class="pill-live" id="statePill"><i></i><span id="statePillT">قيد التوصيل</span></span>
-        <span class="trk__when" id="headEta">التوصيل خلال <b>١٢ دقيقة</b> • ٣:٢٠ م</span>
+        <span class="trk__when" id="headEta">الوصول المتوقع يظهر بعد ما مندوب يستلم الطلب</span>
       </div>
     </div>
 
@@ -691,6 +691,11 @@ h1,h2,h3,p{margin:0}
       t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
       t('sumTitle', O.sum.title); t('sumType', O.sum.type);
       t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
+      // no invented times or courier: the rail shows the states, the times stay empty until real events exist
+      O.steps = O.steps.map(function(st){ return { label: st.label, time: '', icon: st.icon, state: st.state }; });
+      if (typeof renderRail === 'function') renderRail();
+      var here = document.querySelector('.mpin--b');
+      if (here) here.style.display = o.courier ? '' : 'none';
     } catch(e) {}
   })();
   var sayEl = document.getElementById('notice'), sayT = null;
@@ -716,13 +721,15 @@ h1,h2,h3,p{margin:0}
 
   var ICONS = { check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>', box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 20 7.6v8.8L12 20.6 4 16.4V7.6z"/><path d="M4 7.6 12 11.8l8-4.2M12 11.8v8.8"/></svg>', scooter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.4" cy="17.3" r="2.7"/><circle cx="18.6" cy="17.3" r="2.7"/><path d="M8.2 17.3h4.4l1.9-7.5h-1.2"/><path d="M14.6 9.8h2.4l1.6 7.5"/><path d="M6.1 13.9h3.5l1.4 3.4"/><path d="M15.6 8.2h3.2"/></svg>', home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 3.8l8 6.6V20a1 1 0 0 1-1 1h-4.2v-6.2H9.2V21H5a1 1 0 0 1-1-1z"/></svg>' };
   var rail = document.getElementById('rail');
-  if(rail){
+  function renderRail(){
+    if(!rail) return;
     rail.innerHTML = O.steps.map(function(s){
       var cls = s.state === 'done' ? 'is-done' : (s.state === 'now' ? 'is-now' : '');
       return '<div class="rail__s ' + cls + '"><span class="rail__dot">' + (ICONS[s.icon] || '') + '</span>' +
              '<span class="rail__t">' + s.label + '</span><span class="rail__m">' + s.time + '</span></div>';
     }).join('');
   }
+  renderRail();
 
   // map
   var map = null;
