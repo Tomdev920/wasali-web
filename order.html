@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-order-2026-12-23-o9">
+<meta name="wasali-build" content="wz-order-2026-12-23-o10">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلب جديد</title>
 <style>
@@ -599,7 +599,46 @@ h1,h2,h3,p{margin:0}
   </div>
 </main>
 
-<script>
+<script>/* وصلي — one order state object shared by order.html, orders.html, pay.html, track.html and admin.html */
+window.WZ = (function(){
+  var KEY = 'wz_orders_v1';
+  var LABEL = {
+    draft:            'مسودة',
+    pending_price:    'مستني الموافقة على السعر',
+    pending_payment:  'مستني الدفع',
+    pending_transfer: 'مستني تأكيد التحويل',
+    confirmed:        'اتوافق عليه',
+    cancelled:        'ملغي'
+  };
+  var TONE = {
+    draft:            'grey',
+    pending_price:    'yellow',
+    pending_payment:  'orange',
+    pending_transfer: 'blue',
+    confirmed:        'green',
+    cancelled:        'red'
+  };
+  function read(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]')||[]; }catch(e){ return []; } }
+  function write(l){ try{ localStorage.setItem(KEY, JSON.stringify(l)); }catch(e){} }
+  function all(){ return read(); }
+  function get(id){ id=String(id||'').replace('#',''); var l=read(); for(var i=0;i<l.length;i++){ if(String(l[i].id).replace('#','')===id) return l[i]; } return null; }
+  function create(o){
+    var l=read();
+    o.status = o.status || 'draft';
+    o.createdAt = o.createdAt || Date.now();
+    l.unshift(o); write(l); return o;
+  }
+  function patch(id, p){
+    var l=read(), out=null;
+    for(var i=0;i<l.length;i++){ if(String(l[i].id).replace('#','')===String(id).replace('#','')){ l[i]=Object.assign({},l[i],p); out=l[i]; } }
+    write(l); return out;
+  }
+  function setStatus(id, s, extra){ return patch(id, Object.assign({status:s}, extra||{})); }
+  function next(id){ var o=get(id); if(!o) return 'orders.html'; return o.status==='pending_payment' ? ('pay.html?id='+o.id) : 'orders.html'; }
+  return {KEY:KEY, LABEL:LABEL, TONE:TONE, all:all, get:get, create:create, patch:patch, setStatus:setStatus, next:next,
+          label:function(s){ return LABEL[s]||LABEL.draft; }, tone:function(s){ return TONE[s]||'grey'; }};
+})();
+</script><script>
 (function(){
   var sayEl = document.getElementById('notice'), sayT = null;
   function say(msg, ok){
@@ -709,6 +748,38 @@ h1,h2,h3,p{margin:0}
       if(miss.length){ say('اكمل الأول: ' + miss.join('، ')); return; }
       var t = document.getElementById('terms');
       if(t && !t.checked){ say('لازم توافق على الشروط والأحكام الأول'); return; }
+
+      // create the order in the shared state: it waits for the owner to set the price
+      if (window.WZ) {
+        var tab = document.querySelector('.tab[data-type].is-on');
+        var type = tab ? tab.getAttribute('data-type') : 'deliver';
+        var set2 = document.querySelector('.fset:not([hidden])');
+        var ins = set2 ? [].slice.call(set2.querySelectorAll('input')) : [];
+        var pick = function(word){
+          for (var i = 0; i < ins.length; i++) {
+            var lab = ins[i].getAttribute('aria-label') || '';
+            if (lab.indexOf(word) !== -1 && ins[i].value.trim()) return ins[i].value.trim();
+          }
+          return '';
+        };
+        var title = pick('الحاجة') || pick('اشتري') || pick('المشوار') || 'طلب جديد';
+        var from = pick('مكانك') || pick('الاستلام') || pick('الركوب') || '';
+        var to = pick('التسليم') || pick('النزول') || '';
+        var payEl = document.querySelector('[data-pay].is-on');
+        var pay = payEl ? payEl.getAttribute('data-pay') : 'cash';
+        var n = 2848 + (WZ.all().length || 0);
+        var now = new Date();
+        var hh = now.getHours() % 12 || 12, mm = now.getMinutes();
+        WZ.create({
+          id: '#' + n, type: type, title: title, from: from, to: to,
+          method: pay === 'online' ? 'etisalat' : 'cash',
+          price: null, status: 'pending_price',
+          when: 'النهاردة ' + String(hh + ':' + (mm < 10 ? '0' + mm : mm)).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; })
+        });
+        say('تم استلام طلبك، صاحب الشغل هيحدد سعر التوصيل ويبعتلك', true);
+        setTimeout(function(){ location.href = 'orders.html'; }, 1200);
+        return;
+      }
       say('تم استلام طلبك، هنكلمك نأكد التفاصيل والسعر قبل ما نتحرك', true);
     });
   }
