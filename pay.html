@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-pay-2026-12-23-1">
+<meta name="wasali-build" content="wz-pay-2026-12-23-2">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -604,6 +604,12 @@ window.WZ = (function(){
   }
   var SET = readSettings();
   function validNum(n){ return /^01[0125]\d{8}$/.test(String(n || '').replace(/\s/g, '')); }
+  function validFor(key, v){
+    var val = String(v || '').trim();
+    if (!val) return false;
+    if (key === 'instapay') return val.length >= 3;   // handle / address, not a phone
+    return validNum(val);
+  }
 
   var METHODS = {
     etisalat: { label: 'اتصالات كاش', key: 'etisalat', wallet: 'محفظة اتصالات كاش' },
@@ -641,7 +647,7 @@ window.WZ = (function(){
   function paintMethod(){
     var m = METHODS[method] || METHODS.etisalat;
     var num = SET[m.key] || '';
-    var ok = validNum(num);
+    var ok = validFor(m.key, num);
     document.querySelectorAll('.mtab').forEach(function(b){ b.classList.toggle('is-on', b.dataset.m === method); });
     txt('#walletName', m.wallet + (SET.holder ? ' - باسم ' + SET.holder : ''));
     txt('#numV', ok ? num : '—');
@@ -649,7 +655,7 @@ window.WZ = (function(){
     $('#numMissing').style.display = ok ? 'none' : '';
     document.querySelectorAll('.mtab').forEach(function(b){
       var n = SET[METHODS[b.dataset.m].key] || '';
-      b.style.display = validNum(n) || b.dataset.m === method ? '' : 'none';
+      b.style.display = validFor(METHODS[b.dataset.m].key, n) || b.dataset.m === method ? '' : 'none';
     });
     $('#copyNum').disabled = !ok;
     var pay = window.WZ && WZ.get(order.id);
