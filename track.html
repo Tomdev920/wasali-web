@@ -367,6 +367,7 @@ img,svg{max-width:100%}
 .pill-live.is-bad{background:#FDECEC;color:#B3261E;border-color:#F5C7C7}
 .pill-live.is-bad i{background:#B3261E}
 .rej__retry{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:var(--orange);text-decoration:underline}
+.backlink{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:800;color:var(--orange);text-decoration:none;border-bottom:1.5px solid rgba(252,108,60,.35);padding-bottom:1px}
 .appr{display:inline-block;margin-inline-start:8px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800}
 .appr--ok{background:#E8F8EE;color:#137A3F}
 .appr--wait{background:#FFF4E0;color:#8A5A00}
@@ -426,8 +427,8 @@ img,svg{max-width:100%}
 .btn--ghost{background:#fff;border:1.5px solid #EEDFD6;color:var(--navy)}
 .btn--ghost:hover{border-color:#F8B79C;background:#FFF7F2}
 .card2__foot{margin-top:12px;padding-top:10px;border-top:1px dashed #EFE3DB;font-size:11px;color:var(--grey-2);display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
-.price{display:flex;align-items:baseline;gap:6px}
-.price b{font-size:30px;font-weight:800;color:var(--navy);line-height:1}
+.price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.price b{font-size:30px;font-weight:800;color:var(--navy);line-height:1;white-space:nowrap;overflow:visible;text-overflow:clip;min-width:auto}
 .price span{font-size:13px;color:var(--grey);font-weight:700}
 .muted{font-size:11.5px;color:var(--grey);margin-top:6px;line-height:1.7}
 .pay2{margin-top:12px;background:#FBF7F4;border-radius:14px;padding:12px 13px}
@@ -520,6 +521,7 @@ img,svg{max-width:100%}
       </div>
       <div class="trk__right">
         <span class="pill-live" id="statePill"><i></i><span id="statePillT">قيد التوصيل</span></span>
+        <a class="backlink" href="orders.html">طلباتي</a>
         <span class="trk__when" id="headEta">الوصول المتوقع يظهر بعد ما مندوب يستلم الطلب</span>
       </div>
     </div>
@@ -736,6 +738,13 @@ window.WZDB = (function(){
     if (!t) return 'الموقع متحدد على الخريطة';
     if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
     return t;
+  }
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
   }
   // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
   function moneyText(n){
@@ -1017,7 +1026,7 @@ window.WZDB = (function(){
   }
   setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
   setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, moneyText: moneyText, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, moneyText: moneyText, moneyNum: moneyNum, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1080,14 +1089,8 @@ window.WZDB = (function(){
         return String(x.orderNo || '').toLowerCase().indexOf(want) !== -1 || x.uuid === qid;
       })[0] : null;
       if (!want) {
-        // no id in the URL: never guess. One active order -> go to it; otherwise make him choose.
-        var active = rows.filter(function(x){ return ['delivered','cancelled'].indexOf(x.dbStatus) === -1; });
-        if (active.length === 1) {
-          location.replace('track.html?id=' + encodeURIComponent(active[0].orderNo || active[0].id));
-          return;
-        }
-        if (!active.length) { noOrder(); return; }
-        pickOrder(active);
+        // no id in the URL: never guess which order he means
+        location.replace('orders.html');
         return;
       }
       if (!o) { notFound(); return; }
@@ -1101,7 +1104,7 @@ window.WZDB = (function(){
       O.id = String(o.orderNo || o.id).replace(/^#?WS-/, '');
       O.stateLabel = LBL[o.status] || 'قيد التوصيل';
       O.banner = 'حالة الطلب الآن: ' + O.stateLabel;
-      if (o.price != null) { O.price = (WZDB.moneyText ? WZDB.moneyText(o.price) : (AR(o.price) + ' ج.م')); }
+      if (o.price != null) { O.price = (WZDB.moneyNum ? WZDB.moneyNum(o.price) : AR(o.price)); }
       if (o.title) O.sum.title = o.title;
       if (o.from) O.sum.from = o.from;
       if (o.to) O.sum.to = o.to;
@@ -1142,8 +1145,8 @@ window.WZDB = (function(){
         }
       } catch(e) {}
       t('bannerTxt', O.banner); t('bannerCount', '');
-      if (document.getElementById('priceV')) document.getElementById('priceV').innerHTML = O.price;
-      if (document.getElementById('sumPrice')) document.getElementById('sumPrice').innerHTML = O.price;
+      if (document.getElementById('priceV')) document.getElementById('priceV').textContent = O.price;
+      if (document.getElementById('sumPrice')) document.getElementById('sumPrice').textContent = O.price;
       t('courName', O.courier.name); t('courL', O.courier.letter);
       t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
       t('sumTitle', O.sum.title); t('sumType', O.sum.type);
