@@ -1263,6 +1263,7 @@ window.WZDB = (function(){
     var ban = document.getElementById('payBanner');
     if (ban) ban.style.display = (stt === 'pay' || stt === 'agree' || stt === 'rejected') ? '' : 'none';
     show('.mtabs', formOn); show('.pgrid', formOn);
+    show('.sender', formOn); show('.psend', formOn); show('.pnote', formOn); show('#whyTxt', formOn);
     show('#cashLink', stt === 'pay');
     // the agree action stays available the whole time the order is unpaid, so a return visit
     // always has a way forward; it disappears only once the payment is in
