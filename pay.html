@@ -491,14 +491,14 @@ img,svg{max-width:100%}
       <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>طلب رقم <b id="payChip">…</b> • <span id="payChipPlace">بنقرا الطلب…</span></span>
     </div>
 
-    <div class="pban" id="payBanner">
+    <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</span></p>
+      <div class="pban" id="payBanner">
       <span class="pban__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg></span>
       <div>
         <p class="pban__t">الطلب اتوافق عليه</p>
         <p class="pban__m">تمام، طلبك جاهز للدفع دلوقتي</p>
       </div>
       <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج.م</span>
-      <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</span></p>
       <div class="payroute" id="payRoute" style="display:none">
         <button class="routeb" type="button" data-route="online">ادفع أونلاين</button>
         <button class="routeb" type="button" data-route="cash">ادفع كاش</button>
@@ -1263,6 +1263,7 @@ window.WZDB = (function(){
     var ban = document.getElementById('payBanner');
     if (ban) ban.style.display = (stt === 'pay' || stt === 'agree' || stt === 'rejected') ? '' : 'none';
     show('.mtabs', formOn); show('.pgrid', formOn);
+    show('.mtitle', formOn);
     show('.sender', formOn); show('.psend', formOn); show('.pnote', formOn); show('#whyTxt', formOn);
     show('#cashLink', stt === 'pay');
     // the agree action stays available the whole time the order is unpaid, so a return visit
