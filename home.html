@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-home-2026-12-23-h13">
+<meta name="wasali-build" content="wz-home-2026-12-23-h14">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الرئيسية</title>
 <style>
@@ -133,6 +133,8 @@ h1,h2,h3,p{margin:0}
 .step.is-now .step__dot svg{width:28px;height:28px}
 .step.is-now .step__label{font-weight:800;font-size:13px}
 
+.track__card[hidden]{display:none}
+.step.is-done .step__dot{background:#fff;border-color:#fff;color:var(--orange-deep);opacity:.72}
 .track__side{display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding-inline-start:24px}
 .track-btn{
   display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 10px 0 18px;border-radius:999px;
@@ -351,16 +353,16 @@ h1,h2,h3,p{margin:0}
 <main>
   <section class="track">
     <div class="wrap">
-      <div class="track__card">
+      <div class="track__card" id="homeTrack" hidden>
         <div class="track__grid">
           <div class="track__head">
             <span class="track__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-2.7 0-4.9 2.2-4.9 4.9 0 3.4 4.9 7.6 4.9 7.6s4.9-4.2 4.9-7.6c0-2.7-2.2-4.9-4.9-4.9z"/><circle cx="12" cy="8.4" r="1.7"/><path d="M3.2 17.6h3.4M11.2 17.6h2.4M18.4 17.6h2.4" stroke-dasharray="2.4 2.6"/><path d="M3.2 21h4.6M11.4 21h3.2M18.2 21h2.6" stroke-dasharray="2.4 2.6"/></svg></span>
             <div>
               <h1 class="track__title">تتبع الطلب</h1>
-              <p class="track__sub">حالة الطلب الآن: المندوب في الطريق إليك</p>
+              <p class="track__sub" id="homeTrackSub">—</p>
             </div>
           </div>
-          <div class="track__steps">
+          <div class="track__steps" id="homeSteps">
       <div class="step ">
         <span class="step__slot"><span class="step__dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg></span></span>
         <span class="step__label">تم الاستلام</span>
@@ -379,8 +381,7 @@ h1,h2,h3,p{margin:0}
       </div>
           </div>
           <div class="track__side">
-            <a class="track-btn" href="index.html" data-note="تتبع الطلب هيتفتح قريب">شوف التتبع <span class="track-btn__go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15"/><path d="M11 5.5 4.5 12l6.5 6.5"/></svg></span></a>
-            <p class="track__eta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.1 2"/></svg><span>الوصول المتوقع <b>12:30 م</b></span></p>
+            <a class="track-btn" href="orders.html" id="homeTrackGo">شوف التتبع <span class="track-btn__go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15"/><path d="M11 5.5 4.5 12l6.5 6.5"/></svg></span></a>
           </div>
         </div>
       </div>
@@ -541,12 +542,237 @@ h1,h2,h3,p{margin:0}
       nav.appendChild(dash);
     }
   } else if (role === 'courier' || role === 'driver') {
-    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="index.html">حسابي</a>';
+    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="account.html">حسابي</a>';
   } else if (!who.email) {
     // signed out: حسابي leads to the login page
     var acc = nav.querySelector('a[href="account.html"]');
     if (acc) acc.setAttribute('href', 'index.html');
   }
+})();
+</script>
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>/* وصلي — one data layer. Supabase when there is a session, localStorage as the offline fallback. */
+window.WZDB = (function(){
+  var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
+  var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
+  var sb = null;
+  try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
+  var cache = { user: null, role: 'customer' };
+  var lastErr = '';
+  function lastError(){ return lastErr; }
+  // DB status <-> page status
+  var TO_DB = { pending_payment: 'awaiting_payment' };
+  var TO_PAGE = { awaiting_payment: 'pending_payment' };
+  function pageStatus(s){ return TO_PAGE[s] || s; }
+  function dbStatus(s){ return TO_DB[s] || s; }
+
+  async function session(){
+    if (!sb) return null;
+    try { var r = await sb.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
+  }
+  async function me(){
+    var s = await session();
+    if (!s || !s.user) return null;
+    cache.user = s.user;
+    var role = ((s.user.user_metadata && (s.user.user_metadata.role || s.user.user_metadata.user_role)) || '').toLowerCase();
+    if (!role) {
+      try {
+        var p = await sb.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle();
+        if (p && p.data) { role = (p.data.role || '').toLowerCase(); cache.profile = p.data; }
+      } catch(e) {}
+    }
+    cache.role = role || 'customer';
+    return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
+  }
+
+  function mapOrder(o){
+    return {
+      id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
+      uuid: o.id,
+      orderNo: o.order_no,
+      type: o.kind,
+      title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
+      from: o.pickup_address,
+      to: o.dropoff_address,
+      customer: o.customer_name,
+      phone: o.customer_phone,
+      method: o.payment_method || 'cash',
+      price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
+      status: pageStatus(o.status),
+      dbStatus: o.status,
+      courier: o.courier_id || null,
+      driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
+      when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
+      createdAt: o.created_at ? new Date(o.created_at).getTime() : 0,
+      screenshot: o.payment_ref || null,
+      raw: o
+    };
+  }
+
+  async function orders(){
+    var u = await me(); if (!u) return null;
+    var q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
+    if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
+    else if (u.role !== 'admin') q = q.eq('customer_id', u.id);
+    var r = await q;
+    if (r.error) return null;
+    return (r.data || []).map(mapOrder);
+  }
+
+  async function createOrder(o){
+    var u = await me(); if (!u) return null;
+    var row = {
+      customer_id: u.id,
+      kind: o.type || 'deliver',
+      title: o.title || 'طلب',
+      pickup_address: o.from || '—',
+      dropoff_address: o.to || '—',
+      customer_name: o.customer || (u.profile && u.profile.full_name) || '',
+      customer_phone: o.phone || (u.profile && u.profile.phone) || '',
+      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
+      status: 'pending_price'
+    };
+    if (o.lat != null && o.lng != null && o.lat !== '' && o.lng !== '') {
+      row.pickup_lat = Number(o.lat); row.pickup_lng = Number(o.lng);
+    }
+    lastErr = '';
+    var r = await sb.from('orders').insert(row).select().single();
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    return mapOrder(r.data);
+  }
+
+  async function update(idOrUuid, patch){
+    var uuid = String(idOrUuid).indexOf('-') !== -1 ? idOrUuid : null;
+    if (!uuid) {
+      var list = await orders(); if (!list) return null;
+      var hit = list.filter(function(x){ return x.id === idOrUuid || x.orderNo === idOrUuid; })[0];
+      if (!hit) return null; uuid = hit.uuid;
+    }
+    lastErr = '';
+    var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
+    if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
+    return mapOrder(r.data);
+  }
+  function setStatus(id, s, extra){ return update(id, Object.assign({ status: dbStatus(s) }, extra || {})); }
+  function setPrice(id, price){ return update(id, { price: price, delivery_fee: price, status: 'awaiting_payment' }); }
+
+  async function settings(){
+    if (!sb) return null;
+    try { var r = await sb.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  async function saveSettings(row){
+    if (!sb) return null;
+    var u = await me(); if (!u || u.role !== 'admin') return null;
+    var r = await sb.from('payment_settings').update(Object.assign({ updated_by: u.id, updated_at: new Date().toISOString() }, row)).eq('id', true).select().single();
+    return (r && r.data) || null;
+  }
+
+  async function couriers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('couriers').select('profile_id, vehicle, active').eq('active', true).limit(40);
+      if (r.error) return null;
+      var rows = r.data || [];
+      // names live on profiles: read them in a second query so a missing or ambiguous
+      // relationship can never blank out a name
+      var ids = rows.map(function(c){ return c.profile_id; }).filter(Boolean);
+      var people = {};
+      if (ids.length) {
+        try {
+          var pr = await sb.from('profiles').select('id, full_name, phone').in('id', ids);
+          (pr && pr.data || []).forEach(function(p){ people[p.id] = p; });
+        } catch(e) {}
+      }
+      var map = {};
+      try {
+        var av = await sb.from('courier_availability').select('profile_id, is_available, is_online');
+        (av && av.data || []).forEach(function(a){ map[a.profile_id] = a; });
+      } catch(e) {}
+      return rows.map(function(c){
+        var p = people[c.profile_id] || {};
+        return { id: c.profile_id, name: p.full_name || 'مندوب من غير اسم', phone: p.phone || '',
+                 vehicle: c.vehicle || '', available: !!(map[c.profile_id] && map[c.profile_id].is_available) };
+      });
+    } catch(e){ return null; }
+  }
+  async function customers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('profiles').select('id, full_name, phone, created_at').eq('role', 'customer').order('created_at', { ascending: false }).limit(60);
+      if (r.error) return null;
+      return (r.data || []).map(function(p){ return { id: p.id, name: p.full_name || 'من غير اسم', phone: p.phone || '' }; });
+    } catch(e){ return null; }
+  }
+
+  // privileged account creation: a Postgres function that checks the caller is an admin
+  async function createAccount(payload){
+    if (!sb) return { ok: false, error: 'no client' };
+    lastErr = '';
+    try {
+      var r = await sb.rpc('admin_create_account', payload);
+      if (r.error) { lastErr = r.error.message || 'rpc failed'; return { ok: false, code: r.error.code || '', error: lastErr }; }
+      return { ok: true, data: r.data };
+    } catch(e) { lastErr = (e && e.message) || 'rpc failed'; return { ok: false, error: lastErr }; }
+  }
+
+  async function favorites(){
+    if (!sb) return null;
+    var u = await me(); if (!u) return null;
+    try {
+      var r = await sb.from('customer_favorites').select('courier_id').eq('customer_id', u.id);
+      if (r.error) return null;
+      return (r.data || []).map(function(x){ return x.courier_id; });
+    } catch(e){ return null; }
+  }
+  async function addFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').insert({ customer_id: u.id, courier_id: courierId });
+    return !r.error;
+  }
+  async function removeFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').delete().eq('customer_id', u.id).eq('courier_id', courierId);
+    return !r.error;
+  }
+
+  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
+           couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
+           pageStatus: pageStatus, mapOrder: mapOrder };
+})();
+</script>
+<script>
+// the tracking card only appears when there is a real order behind it
+(function(){
+  var card = document.getElementById('homeTrack');
+  if (!card || !window.WZDB) return;
+  var LBL = { pending_price:'مستني صاحب الشغل يحدد السعر', awaiting_payment:'مستني دفع سعر التوصيل',
+              pending_payment:'مستني دفع سعر التوصيل', pending_transfer:'مستني تأكيد التحويل',
+              confirmed:'مندوب في الطريق لاستلام الطلب', preparing:'الطلب اتحضر',
+              picked_up:'الطلب اتحضر', on_the_way:'المندوب في الطريق إليك',
+              arrived:'المندوب وصل', delivered:'تم التسليم' };
+  var ORDER = ['preparing', 'on_the_way', 'arrived', 'delivered'];
+  var ICONS = document.getElementById('homeSteps') ? document.getElementById('homeSteps').innerHTML : '';
+  WZDB.orders().then(function(list){
+    if (!list || !list.length) return;
+    var live = list.filter(function(o){
+      return ['pending_price','awaiting_payment','pending_payment','pending_transfer','confirmed','preparing','picked_up','on_the_way','arrived'].indexOf(o.dbStatus) !== -1;
+    })[0];
+    if (!live) return;
+    var sub = document.getElementById('homeTrackSub');
+    if (sub) sub.textContent = 'حالة الطلب الآن: ' + (LBL[live.dbStatus] || live.dbStatus);
+    var go = document.getElementById('homeTrackGo');
+    if (go) go.setAttribute('href', 'track.html?id=' + encodeURIComponent(live.orderNo || ''));
+    var cur = live.dbStatus === 'picked_up' ? 'preparing' : live.dbStatus;
+    var at = ORDER.indexOf(cur);
+    var steps = document.querySelectorAll('#homeSteps .step');
+    if (steps.length === 4 && at >= 0) {
+      for (var i = 0; i < steps.length; i++) {
+        steps[i].className = 'step' + (i < at ? ' is-done' : (i === at ? ' is-now' : ''));
+      }
+    }
+    card.hidden = false;
+  });
 })();
 </script>
 </body>
