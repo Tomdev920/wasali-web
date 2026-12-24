@@ -28,7 +28,9 @@
 .msearch{position:relative;display:flex;gap:8px;margin-top:6px}
 .msearch input{flex:1;height:42px;border-radius:12px;border:1.5px solid #EEDFD6;padding:0 12px;font-family:inherit;font-size:13px;font-weight:700;color:var(--navy)}
 .msearch input:focus{outline:none;border-color:var(--orange)}
-.msearch__me{flex:0 0 auto;height:42px;padding:0 12px;border-radius:12px;border:1.5px solid #F3D9C9;background:#FFF7F1;color:#B4561F;font-family:inherit;font-size:12px;font-weight:800}
+.msearch__me{flex:0 0 auto;height:42px;padding:0 12px;border-radius:12px;border:1.5px solid #F3D9C9;background:#FFF7F1;color:#B4561F;font-family:inherit;font-size:12px;font-weight:800;max-width:100%;white-space:nowrap}
+.msearch{flex-wrap:wrap}
+.msearch input{min-width:0}
 .mresults{position:absolute;top:48px;inset-inline:0;background:#fff;border:1px solid #EEDFD6;border-radius:12px;box-shadow:0 16px 34px rgba(20,15,40,.16);z-index:1200;max-height:240px;overflow:auto}
 .mresults__i{display:block;width:100%;text-align:start;padding:9px 12px;border:0;background:none;font-family:inherit;cursor:pointer;border-bottom:1px solid #F6EEE8}
 .mresults__i:last-child{border-bottom:0}
@@ -170,6 +172,9 @@ h1,h2,h3,p{margin:0}
 .locauto{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:#F4F6F8;color:#5B6470;font-size:9.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
 .locbtn{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:#FFF1E7;color:#C4562A;font-size:9.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
 .locbtn svg{width:11px;height:11px}
+.locauto{flex:0 1 auto;min-width:0;max-width:36%;overflow:hidden;text-overflow:ellipsis}
+.box input{min-width:72px}
+.locbtn{max-width:50%;overflow:hidden;text-overflow:ellipsis}
 
 .pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pay__o{display:flex;align-items:center;gap:9px;border:1px solid #EFE3DB;border-radius:12px;padding:9px 11px;background:#fff;min-width:0;text-align:right}
@@ -1285,6 +1290,9 @@ window.WZDB = (function(){
     function open(input){
       target = input;
       wrap.hidden = false;
+      // the tiles need a measured container: the dialog is display:none until this line
+      setTimeout(function(){ if (map) { try { map.invalidateSize(); } catch(e) {} } }, 240);
+      setTimeout(function(){ if (map) { try { map.invalidateSize(); } catch(e) {} } }, 760);
       addrText = '';
       if (!window.L) { addrEl.textContent = 'الخريطة مش محمّلة — اكتب العنوان بنفسك'; return; }
       var lastPos = null;
@@ -1435,8 +1443,9 @@ window.WZDB = (function(){
       });
     });
     if (okBtn) okBtn.addEventListener('click', function(){
-      if (!touched) { say('دوس على مكانك على الخريطة الأول أو دوّر عليه بالبحث'); return; }
-      if (!chosen || !target) { say('حدد مكانك على الخريطة الأول'); return; }
+      // a pin is a pin: automatic, searched or tapped. only a missing position blocks the confirm
+      if (!target) { say('افتح الخريطة من مكان الاستلام الأول'); return; }
+      if (!chosen || !isFinite(Number(chosen.lat)) || !isFinite(Number(chosen.lng))) { say('مفيش مكان متحدد — دوس على الخريطة أو دوّر عليه بالبحث'); return; }
       if (!chosen.confirmed && !window.confirm('الموقع مش دقيق (±' + chosen.accuracy + ' م). تحب تستخدمه زي ما هو؟')) return;
       chosen.confirmed = true;
       target.value = addrText || 'الموقع متحدد على الخريطة';
@@ -1488,7 +1497,10 @@ window.WZDB = (function(){
           return;
         }
         var phone = pick('موبايل') || pick('تليفون');
-        var note = pick('علامة') || pick('ملاحظات');
+        var landmark = pick('علامة');
+        var note = pick('ملاحظات');
+        // the landmark rides with the notes: orders has no dropoff_notes column yet
+        if (landmark) note = note ? (landmark + ' — ' + note) : landmark;
         WZDB.createOrder({ type: type, title: title, from: from, to: to, method: method,
                            phone: phone, notes: note,
                            lat: la ? la.value : '', lng: lo ? lo.value : '' }).then(function(row){
