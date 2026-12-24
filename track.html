@@ -594,6 +594,7 @@ img,svg{max-width:100%}
     <h2 style="font-size:20px;font-weight:800;color:var(--navy);margin-bottom:8px">الطلب مش موجود</h2>
     <p style="font-size:13.5px;color:var(--grey);font-weight:700;line-height:1.8">مفيش طلب بالرقم ده في حسابك. جرّب تفتحه من «طلباتي».</p>
     <a href="orders.html" style="display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:14px">روح لطلباتي</a>
+    <a id="nfNew" href="order.html" style="display:none;margin-top:16px;margin-inline-start:10px;padding:12px 22px;border-radius:12px;background:#fff;border:1.5px solid #F1E4DC;color:var(--navy);font-weight:800;font-size:14px">اطلب حاجة جديدة</a>
   </div>
 </main>
 
@@ -1105,6 +1106,8 @@ window.WZDB = (function(){
     if (box) box.hidden = false;
     var body = document.getElementById('trackBody');
     if (body) body.style.display = 'none';
+    var nf = document.getElementById('nfNew');
+    if (nf) nf.style.display = 'none';
   }
   function noOrder(){
     var box = document.getElementById('pickOrder'); if (box) box.remove();
@@ -1112,8 +1115,10 @@ window.WZDB = (function(){
     if (body) body.style.display = 'none';
     var m = document.getElementById('notFound');
     if (m) { m.hidden = false; var h = m.querySelector('h2'), p = m.querySelector('p');
-      if (h) h.textContent = 'مفيش طلب جاري';
-      if (p) p.textContent = 'مفيش طلب مفتوح على حسابك دلوقتي. اعمل طلب جديد وهو هيتتبع من هنا.'; }
+      if (h) h.textContent = 'مفيش طلب تتتبعه دلوقتي';
+      if (p) p.textContent = 'مفيش طلب مفتوح على حسابك دلوقتي. اعمل طلب جديد وهو هيتتبع من هنا.';
+      var nf = document.getElementById('nfNew');
+      if (nf) nf.style.display = 'inline-block'; }
   }
   function pickOrder(list){
     var body = document.getElementById('trackBody');
@@ -1139,8 +1144,10 @@ window.WZDB = (function(){
         return String(x.orderNo || '').toLowerCase().indexOf(want) !== -1 || x.uuid === qid;
       })[0] : null;
       if (!want) {
-        // no id in the URL: never guess which order he means
-        location.replace('orders.html');
+        // no id in the URL: never guess which order he means, and never bounce him to the list.
+        // an order he can still track is offered to pick; with none, the page says so.
+        var live = rows.filter(function(x){ return ['delivered', 'cancelled', 'rejected'].indexOf(x.dbStatus) === -1; });
+        if (live.length) { pickOrder(live); } else { noOrder(); }
         return;
       }
       if (!o) { notFound(); return; }
