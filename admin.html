@@ -579,7 +579,7 @@ img,svg{max-width:100%}
     </nav>
     <div class="topbar__actions">
       <label class="asearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4 4"/></svg><input id="search" type="search" placeholder="ابحث عن طلب، عميل، مندوب..." aria-label="بحث"></label>
-      <button class="bell" type="button" data-note="عندك ٣ طلبات جديدة" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 15.6V11a6.2 6.2 0 1 0-12.4 0v4.6L4 18.2h16z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></svg><span class="bell__dot"></span></button>
+      <button class="bell" type="button" data-note="عندك ٣ طلبات جديدة" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 15.6V11a6.2 6.2 0 1 0-12.4 0v4.6L4 18.2h16z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></svg></button>
       <span class="acct"><span class="acct__av">أ</span><span class="acct__t"><b id="whoName">أستاذ محمود</b><small>صاحب الشغل</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></span>
     </div>
   </div>
@@ -1149,9 +1149,16 @@ window.WZDB = (function(){
         function go(){
           try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i);
             if (k && k.indexOf('-auth-token') !== -1) localStorage.removeItem(k); } } catch(e){}
-          location.replace('index.html');
+          location.replace('index.html?tab=login');
         }
       }); }
+  }
+  var g3 = document.getElementById('gate');
+  if (g3 && !g3.querySelector('.agate__back')) {
+    var bk = document.createElement('a'); bk.className = 'agate__back'; bk.textContent = 'رجوع لصفحتك'; bk.href = 'home.html';
+    bk.style.cssText = 'display:inline-flex;margin-top:10px;margin-inline-start:8px;height:42px;padding:0 18px;border-radius:11px;background:#fff;color:#E2784A;border:1px solid #F3E8E1;font-size:13px;font-weight:800;align-items:center';
+    var a3 = g3.querySelector('a');
+    if (a3 && a3.parentNode) a3.parentNode.insertBefore(bk, a3.nextSibling); else g3.appendChild(bk);
   }
   function show(){
     var g = $('#gate'); if (g) g.style.display = 'none';
