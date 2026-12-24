@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-15">
+<meta name="wasali-build" content="wz-orders-2026-12-23-16">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -709,7 +709,13 @@ window.WZDB = (function(){
   }
 
   async function orders(){
-    var u = await me(); if (!u) return null;
+    var u = await me();
+    // on a cold page load the session may still be restoring: never report "no orders" for that
+    for (var i = 0; i < 8 && !u; i++) {
+      await new Promise(function(r){ setTimeout(r, 400); });
+      u = await me();
+    }
+    if (!u) return null;
     var c = sb || await ready; if (!c) return null;
     var q = c.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
     if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
@@ -722,16 +728,15 @@ window.WZDB = (function(){
   async function createOrder(o){
     var u = await me(); if (!u) return null;
     var row = {
-      customer_id: u.id,
       kind: o.type || 'deliver',
       title: o.title || 'طلب',
       pickup_address: o.from || '—',
       dropoff_address: o.to || '—',
       customer_name: o.customer || (u.profile && u.profile.full_name) || '',
       customer_phone: o.phone || (u.profile && u.profile.phone) || '',
-      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
-      status: 'pending_price'
+      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash'
     };
+    if (o.notes) row.notes = o.notes;
     if (o.lat != null && o.lng != null && o.lat !== '' && o.lng !== '') {
       row.pickup_lat = Number(o.lat); row.pickup_lng = Number(o.lng);
     }
@@ -760,6 +765,21 @@ window.WZDB = (function(){
   async function settings(){
     var c = sb || await ready; if (!c) return null;
     try { var r = await c.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  // the two payment RPCs own the status move so a customer cannot write status directly
+  async function submitProof(orderId, o){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    o = o || {};
+    var r = await c.rpc('submit_payment_proof', { p_order_id: orderId, p_method: o.method || 'wallet',
+                        p_amount: o.amount != null ? Number(o.amount) : null, p_receipt_path: o.receipt || null });
+    if (r.error) { lastErr = r.error.message || 'rpc failed'; return null; }
+    return r.data || true;
+  }
+  async function payCash(orderId){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    var r = await c.rpc('pay_cash', { p_order_id: orderId });
+    if (r.error) { lastErr = r.error.message || 'rpc failed'; return null; }
+    return r.data || true;
   }
   // the customer's transfer receipt: one row in payment_proofs, the admin approves it
   async function proof(orderId, o){
@@ -848,7 +868,7 @@ window.WZDB = (function(){
   }
 
   return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
-           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
 })();
