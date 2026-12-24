@@ -25,6 +25,17 @@
 .maphint{font-size:11.5px;color:var(--grey);font-weight:700;margin-top:4px}
 .map{height:300px;border-radius:14px;margin-top:10px;background:#F3EDE9}
 .mapacc{font-size:11.5px;font-weight:700;color:var(--grey);margin-top:2px;min-height:16px}
+.msearch{position:relative;display:flex;gap:8px;margin-top:6px}
+.msearch input{flex:1;height:42px;border-radius:12px;border:1.5px solid #EEDFD6;padding:0 12px;font-family:inherit;font-size:13px;font-weight:700;color:var(--navy)}
+.msearch input:focus{outline:none;border-color:var(--orange)}
+.msearch__me{flex:0 0 auto;height:42px;padding:0 12px;border-radius:12px;border:1.5px solid #F3D9C9;background:#FFF7F1;color:#B4561F;font-family:inherit;font-size:12px;font-weight:800}
+.mresults{position:absolute;top:48px;inset-inline:0;background:#fff;border:1px solid #EEDFD6;border-radius:12px;box-shadow:0 16px 34px rgba(20,15,40,.16);z-index:1200;max-height:240px;overflow:auto}
+.mresults__i{display:block;width:100%;text-align:start;padding:9px 12px;border:0;background:none;font-family:inherit;cursor:pointer;border-bottom:1px solid #F6EEE8}
+.mresults__i:last-child{border-bottom:0}
+.mresults__i b{display:block;font-size:12.5px;font-weight:800;color:var(--navy)}
+.mresults__i span{display:block;font-size:11px;color:var(--grey);font-weight:700;margin-top:2px}
+.mresults__i.is-on,.mresults__i:hover{background:#FFF3EC}
+.mresults__e{padding:10px 12px;font-size:12px;color:var(--grey);font-weight:700}
 .mapaddr{font-size:12.5px;font-weight:800;color:var(--navy);margin-top:10px;line-height:1.7;min-height:20px}
 .mapacts{display:flex;gap:10px;margin-top:12px}
 .mapok{flex:1;min-height:48px;border-radius:12px;background:var(--grad);color:#fff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
@@ -620,6 +631,11 @@ h1,h2,h3,p{margin:0}
 <div class="mapwrap" id="mapWrap" hidden>
   <div class="mapbox" role="dialog" aria-modal="true" aria-label="تأكيد مكان الاستلام">
     <p class="maptitle">أكّد مكان الاستلام على الخريطة</p>
+    <div class="msearch">
+      <input id="mapSearch" type="search" autocomplete="off" placeholder="اكتب عنوانك أو اسم المكان" aria-label="ابحث عن عنوان" aria-autocomplete="list" aria-controls="mapResults">
+      <button type="button" class="msearch__me" id="mapMe">استخدم موقعي الحالي</button>
+      <div class="mresults" id="mapResults" role="listbox" hidden></div>
+    </div>
     <p class="maphint">حرّك الدبوس أو دوس على الخريطة لحد ما المكان يبقى صح.</p>
     <div id="map" class="map"></div>
     <p class="mapaddr" id="mapAddr">حدد مكانك على الخريطة</p>
@@ -1311,6 +1327,92 @@ window.WZDB = (function(){
         stopT = setTimeout(finish, 10000);
       }
     }
+    // address autocomplete: type, pick, the pin moves there
+    var sIn = document.getElementById('mapSearch'), sBox = document.getElementById('mapResults'), sMe = document.getElementById('mapMe');
+    var sCache = {}, sTimer = null, sItems = [], sOn = -1;
+    function hideResults(){ if (sBox) { sBox.hidden = true; sBox.innerHTML = ''; } sItems = []; sOn = -1; }
+    function paintResults(list){
+      if (!sBox) return;
+      sItems = list; sOn = -1;
+      if (!list.length) { sBox.innerHTML = '<div class="mresults__e">مفيش نتايج للعنوان ده — جرّب كلمة تانية أو حرّك الدبوس</div>'; sBox.hidden = false; return; }
+      sBox.innerHTML = list.map(function(it, i){
+        return '<button type="button" class="mresults__i" role="option" data-i="' + i + '"><b>' + it.name + '</b><span>' + it.area + '</span></button>';
+      }).join('');
+      sBox.hidden = false;
+      [].forEach.call(sBox.querySelectorAll('[data-i]'), function(b){
+        b.addEventListener('click', function(){ pick(+b.getAttribute('data-i')); });
+      });
+    }
+    function pick(i){
+      var it = sItems[i]; if (!it) return;
+      setPin(it.lat, it.lon, true, null, true);
+      if (map) map.setView([it.lat, it.lon], 17);
+      if (sIn) sIn.value = it.name;
+      hideResults();
+      say('اتحدد مكان الاستلام: ' + it.name);
+    }
+    function search(q){
+      var key = q.trim();
+      if (key.length < 2) { hideResults(); return; }
+      if (sCache[key] && sCache[key].length) { paintResults(sCache[key]); return; }
+      var failed = false;
+      // photon rejects lang=ar (400) and has no Egyptian bias: ask without lang and inside Egypt's box
+      fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(key) + '&limit=6&bbox=24.6,22.0,36.9,31.8')
+        .then(function(r){ if (!r.ok) throw new Error('photon ' + r.status); return r.json(); })
+        .then(function(d){
+          var list = ((d && d.features) || []).map(function(f){
+            var p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
+            var name = p.name || p.street || p.city || 'مكان';
+            var area = [p.street, p.district, p.city, p.state].filter(Boolean).filter(function(x){ return x !== name; }).slice(0, 3).join('، ');
+            return { name: name, area: area || 'بدون تفاصيل', lat: c[1], lon: c[0] };
+          }).filter(function(x){ return isFinite(x.lat) && isFinite(x.lon); });
+          if (list.length) { sCache[key] = list; paintResults(list); return; }
+          return nominatim(key);
+        })
+        .catch(function(){ return nominatim(key); });
+      function nominatim(k){
+        return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&q=' + encodeURIComponent(k) + '&limit=6&accept-language=ar&countrycodes=eg', { headers: { 'Accept': 'application/json' } })
+          .then(function(r){ if (!r.ok) throw new Error('nominatim ' + r.status); return r.json(); })
+          .then(function(d){
+            var list = (d || []).map(function(it){
+              var nm = String(it.name || (it.display_name || '').split(',')[0] || 'مكان');
+              var area = String(it.display_name || '').split(',').slice(1, 4).map(function(x){ return x.trim(); }).filter(Boolean).join('، ');
+              return { name: nm, area: area || 'بدون تفاصيل', lat: Number(it.lat), lon: Number(it.lon) };
+            }).filter(function(x){ return isFinite(x.lat) && isFinite(x.lon); });
+            if (list.length) { sCache[key] = list; paintResults(list); }
+            else { paintResults([]); }
+          })
+          .catch(function(){ failed = true; paintFail(); });
+      }
+    }
+    function paintFail(){
+      if (!sBox) return;
+      sBox.innerHTML = '<div class="mresults__e">البحث مش متاح دلوقتي، استخدم موقعك أو حرّك الدبوس</div>';
+      sBox.hidden = false; sItems = []; sOn = -1;
+    }
+    if (sIn) sIn.addEventListener('input', function(){
+      clearTimeout(sTimer);
+      var q = sIn.value;
+      sTimer = setTimeout(function(){ search(q); }, 350);
+    });
+    if (sIn) sIn.addEventListener('keydown', function(e){
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!sItems.length) return;
+        e.preventDefault();
+        sOn = e.key === 'ArrowDown' ? Math.min(sOn + 1, sItems.length - 1) : Math.max(sOn - 1, 0);
+        [].forEach.call(sBox.querySelectorAll('.mresults__i'), function(b, i){ b.classList.toggle('is-on', i === sOn); });
+      } else if (e.key === 'Enter') {
+        if (sOn >= 0) { e.preventDefault(); pick(sOn); }
+      } else if (e.key === 'Escape') { hideResults(); }
+    });
+    if (sMe) sMe.addEventListener('click', function(){
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(function(pos){
+        setPin(pos.coords.latitude, pos.coords.longitude, true, Math.round(pos.coords.accuracy || 0), true);
+        if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 17);
+        hideResults();
+      }, function(){ say('مقدرناش نحدد موقعك، اكتب عنوانك أو حرّك الدبوس'); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+    });
     function close(){ wrap.hidden = true; }
     [].slice.call(document.querySelectorAll('.locbtn')).forEach(function(btn){
       btn.addEventListener('click', function(){
