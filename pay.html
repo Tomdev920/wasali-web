@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-pay-2026-12-23-11">
+<meta name="wasali-build" content="wz-pay-2026-12-23-13">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -477,6 +477,7 @@ h1,h2,h3,p{margin:0}
         <p class="pban__m">تمام، طلبك جاهز للدفع دلوقتي</p>
       </div>
       <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج</span>
+      <p class="fstate" id="payGate" style="display:none">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</p>
     </div>
 
     <p class="mtitle">اختار طريقة الدفع</p>
@@ -548,7 +549,7 @@ h1,h2,h3,p{margin:0}
 
 <div class="toast" id="toast"><span class="toast__i"></span></div>
 
-<script>/* وصلي — one order state object shared by order.html, orders.html, pay.html, track.html and admin.html */
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script>/* وصلي — one order state object shared by order.html, orders.html, pay.html, track.html and admin.html */
 window.WZ = (function(){
   var KEY = 'wz_orders_v1';
   var LABEL = {
@@ -848,7 +849,7 @@ window.WZDB = (function(){
       })[0] || list[0];
       order = hit;
       method = (hit.method === 'instapay' || hit.method === 'vodafone' || hit.method === 'etisalat') ? hit.method : 'etisalat';
-      paintOrder(); paintMethod();
+      paintOrder(); paintMethod(); gate();
       var st = await WZDB.settings();
       if (st) {
         SET = { holder: st.holder_name || '', etisalat: st.etisalat_number || '', vodafone: st.vodafone_number || '',
@@ -861,8 +862,8 @@ window.WZDB = (function(){
   })();
   function paintOrder(){
     if (!order) return;
-    txt('#payPrice', ar(order.price || 0));
-    txt('#payAmount', ar(order.price || 0));
+    txt('#payPrice', fmt(order.price));
+    txt('#payAmount', fmt(order.price));
     txt('#payChip', '#' + String(order.orderNo || order.id).replace(/^#?WS-/, ''));
     txt('#payChipPlace', order.from || '');
   }
@@ -916,13 +917,28 @@ window.WZDB = (function(){
 
   // ---- banner + amounts
   function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function fmt(v){
+    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '';
+    return ar(String(Math.round(Number(v) * 100) / 100));
+  }
+  function noPrice(){ return !order || order.price == null || order.price === '' || order.dbStatus === 'pending_price'; }
+  function gate(){
+    var g = document.getElementById('payGate');
+    var off = noPrice();
+    if (g) g.style.display = off ? '' : 'none';
+    ['#drop', '#dropBtn', '#sendBtn', '#copyAmt', '#cashLink'].forEach(function(sel){
+      var e = document.querySelector(sel);
+      if (e) { if (off) { e.setAttribute('disabled', 'disabled'); e.style.opacity = '.45'; e.style.pointerEvents = 'none'; }
+               else { e.removeAttribute('disabled'); e.style.opacity = ''; e.style.pointerEvents = ''; } }
+    });
+  }
   if (order) {
-    txt('#payPrice', ar(order.price || 0));
-    txt('#payAmount', ar(order.price || 0));
+    txt('#payPrice', fmt(order.price));
+    txt('#payAmount', fmt(order.price));
     txt('#payChip', '#' + String(order.orderNo || order.id).replace(/^#?WS-/, ''));
     txt('#payChipPlace', order.from || '');
   } else {
-    txt('#payPrice', '—'); txt('#payAmount', '—');
+    txt('#payPrice', ''); txt('#payAmount', '');
   }
 
   // ---- methods
