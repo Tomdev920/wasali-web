@@ -1616,5 +1616,46 @@ window.WZDB = (function(){
   }
 })();
 </script>
+<script data-wz-phone="1">/* phone fields: digits only, 11 max, numeric keypad, and a complaint only after the field is left */
+(function(){
+  function clean(v){ return String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 11); }
+  function wire(el){
+    if (!el || el.getAttribute('data-wz-phone-field')) { return; }
+    el.setAttribute('data-wz-phone-field', '1');
+    el.setAttribute('inputmode', 'numeric');
+    el.setAttribute('maxlength', '11');
+    if (!el.getAttribute('pattern')) { el.setAttribute('pattern', '[0-9]{11}'); }
+    if (!el.getAttribute('autocomplete')) { el.setAttribute('autocomplete', 'tel'); }
+    el.addEventListener('beforeinput', function(e){
+      if (e.data && /[^0-9]/.test(e.data)) { e.preventDefault(); }
+    });
+    el.addEventListener('input', function(){
+      el.setCustomValidity('');
+      var c = clean(el.value);
+      if (el.value !== c) { el.value = c; }
+    });
+    el.addEventListener('paste', function(e){
+      var cb = e.clipboardData || window.clipboardData; if (!cb) { return; }
+      e.preventDefault();
+      var s = el.selectionStart || 0, t = el.selectionEnd || 0;
+      el.value = clean(el.value.slice(0, s) + cb.getData('text') + el.value.slice(t));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    el.addEventListener('blur', function(){
+      var v = el.value;
+      if (!v) { el.setCustomValidity(''); return; }
+      if (!/^01[0-9]{9}$/.test(v)) {
+        el.setCustomValidity('رقم الموبايل لازم يبدأ بـ 01 ويكون ١١ رقم');
+        if (el.reportValidity) { el.reportValidity(); }
+      } else { el.setCustomValidity(''); }
+    });
+  }
+  function scan(){
+    var sel = 'input[type=tel], input[type=phone], input[id*=hone], input[name*=hone], input[placeholder^="01"], input[placeholder*="01x"]';
+    Array.prototype.forEach.call(document.querySelectorAll(sel), wire);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', scan); } else { scan(); }
+  setTimeout(scan, 900); setTimeout(scan, 2600);
+})();</script>
 </body>
 </html>
