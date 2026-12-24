@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-track-2026-12-23-10">
+<meta name="wasali-build" content="wz-track-2026-12-23-11">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -492,12 +492,12 @@ h1,h2,h3,p{margin:0}
 </header>
 
 <main>
-  <div class="wrap trk">
+  <div class="wrap trk" id="trackBody">
     <div class="trk__head">
       <div class="trk__left">
         <a class="trk__back" href="orders.html" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5.5 15 12l-6.5 6.5"/></svg></a>
         <h1 class="trk__title">تفاصيل الطلب</h1>
-        <span class="trk__id" id="orderId">#WS-2847</span>
+        <span class="trk__id" id="orderId">—</span>
       </div>
       <div class="trk__right">
         <span class="pill-live" id="statePill"><i></i><span id="statePillT">قيد التوصيل</span></span>
@@ -527,22 +527,22 @@ h1,h2,h3,p{margin:0}
         <div class="cour">
           <span class="cour__av"><span id="courL">أ</span><i class="cour__on"></i></span>
           <div>
-            <p class="cour__n" id="courName">أحمد السيد</p>
-            <p class="cour__m">★ <b id="courRate">4.8</b> (<span id="courRev">320</span> تقييم)</p>
+            <p class="cour__n" id="courName">مفيش مندوب لسه</p>
+            <p class="cour__m">★ <b id="courRate">—</b> (<span id="courRev">—</span> تقييم)</p>
           </div>
         </div>
-        <p class="cour__v" id="courVeh">دراجة نارية • ب 1234</p>
+        <p class="cour__v" id="courVeh">هنبلغك أول ما مندوب يستلم</p>
         <div class="btn-row">
           <a class="btn btn--solid" id="callBtn" href="tel:+201000000000"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 3.8h2.3l1.1 2.9-1.6 1.1a10.6 10.6 0 0 0 5.9 5.9l1.1-1.6 2.9 1.1v2.3a2 2 0 0 1-2.2 2A16.7 16.7 0 0 1 5.4 6a2 2 0 0 1 2-2.2z"/></svg>اتصل بالمندوب</a>
           <a class="btn btn--ghost" id="waBtn" href="https://wa.me/201000000000" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.6a8.4 8.4 0 0 1-12.3 7.5L4 20.4l1.3-4.5A8.4 8.4 0 1 1 21 11.6z"/></svg>مراسلة</a>
         </div>
-        <p class="card2__foot"><span>رقم الطلب <b id="footId">WS-2847</b></span><span>للمساعدة 19999</span></p>
+        <p class="card2__foot"><span>رقم الطلب <b id="footId">—</b></span></p>
       </section>
 
       <section class="card2">
         <h2 class="card2__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.4v5.2M17.8 9.4v5.2"/></svg>سعر التوصيل</h2>
         <p class="price"><b id="priceV">٣٥</b><span>ج</span></p>
-        <p class="muted" id="distTxt">تم احتساب السعر حسب المسافة (٣.٢ كم)</p>
+        <p class="muted" id="distTxt"></p>
         <div class="btn-row">
           <button class="btn btn--solid" type="button" id="agreeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>موافق على السعر</button>
           <button class="btn btn--ghost" type="button" id="cancelBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>إلغاء الطلب</button>
@@ -553,8 +553,8 @@ h1,h2,h3,p{margin:0}
         </div>
         <div class="pay2">
           <p class="card2__h" style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.6"/><path d="M3 10.2h18"/><circle cx="16.6" cy="14.4" r="1.1"/></svg>الدفع</p>
-          <p class="pay2__op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.6" width="12" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg><span id="payOp">اتصالات كاش</span></p>
-          <p class="pay2__num" id="payNum">0100 987 6543</p>
+          <p class="pay2__op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.6" width="12" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg><span id="payOp">—</span></p>
+          <p class="pay2__num" id="payNum">—</p>
           <div class="up">
             <button class="up__chip" type="button" id="upBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7.6 8.4 12 4l4.4 4.4"/><path d="M4 16v2.6A1.4 1.4 0 0 0 5.4 20h13.2a1.4 1.4 0 0 0 1.4-1.4V16"/></svg>ارفع سكرين شوت التحويل</button>
             <span class="up__hint">PNG أو JPG، حتى ٥ ميجا</span>
@@ -576,6 +576,11 @@ h1,h2,h3,p{margin:0}
       </section>
     </div>
   </div>
+  <div class="wrap trk" id="notFound" hidden style="padding:48px 20px;text-align:center">
+    <h2 style="font-size:20px;font-weight:800;color:var(--navy);margin-bottom:8px">الطلب مش موجود</h2>
+    <p style="font-size:13.5px;color:var(--grey);font-weight:700;line-height:1.8">مفيش طلب بالرقم ده في حسابك. جرّب تفتحه من «طلباتي».</p>
+    <a href="orders.html" style="display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:14px">روح لطلباتي</a>
+  </div>
 </main>
 
 <nav class="tabbar" aria-label="تنقل الموبايل">
@@ -590,87 +595,42 @@ h1,h2,h3,p{margin:0}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
-  var DATA = {
-    'WS-2847': {
-      id: 'WS-2847', state: 'onway', stateLabel: 'قيد التوصيل',
-      headEta: 'التوصيل خلال <b>١٢ دقيقة</b> • ٣:٢٠ م',
-      banner: 'حالة الطلب الآن: المندوب في الطريق إليك', count: '٢٠',
-      eta: '٣:٤٥ م', price: '٣٥', distance: '٣.٢ كم',
-      steps: [
-        { label: 'تم الاستلام', time: '٣:٢٥ م', icon: 'check', state: 'done' },
-        { label: 'بيتحضر', time: '٣:٣٠ م', icon: 'box', state: 'done' },
-        { label: 'في الطريق', time: 'الآن', icon: 'scooter', state: 'now' },
-        { label: 'وصل', time: 'الوصول المتوقع', icon: 'home', state: 'todo' }
-      ],
-      courier: { name: 'أحمد السيد', letter: 'أ', rating: '4.8', reviews: '320', vehicle: 'دراجة نارية • ب 1234', phone: '201000000000' },
-      pay: { op: 'اتصالات كاش', num: '0100 987 6543' },
-      sum: { title: 'شنطة ملابس', type: 'توصيل حاجة',
-             from: 'مدينة نصر، شارع عباس العقاد، بجوار كافيه ريكا، أمام مسجد الهدى، 19011',
-             to: 'المعادي، شارع ٩، أمام مسجد الهدى، الدور الثالث', phone: '0100 123 4567' },
-      pts: { pickup: [30.0588, 31.3300], agent: [30.0444, 31.2900], drop: [29.9602, 31.2569] }
-    }
+  // no demo data: every value on this page comes from the order row, or says it is missing
+  var O = {
+    id: '', stateLabel: 'بنقرا الطلب…', headEta: '', banner: '', count: '', eta: '', price: '—', distance: '',
+    steps: [
+      { label: 'تم الاستلام', time: '', icon: 'check',   state: 'todo' },
+      { label: 'بيتحضر',      time: '', icon: 'box',     state: 'todo' },
+      { label: 'في الطريق',   time: '', icon: 'scooter', state: 'todo' },
+      { label: 'وصل',         time: '', icon: 'home',    state: 'todo' }
+    ],
+    courier: { name: 'مفيش مندوب لسه', letter: '؟', rating: '—', reviews: '—', vehicle: 'هنبلغك أول ما مندوب يستلم', phone: '' },
+    pay: { op: '—', num: '—' },
+    sum: { title: '', type: '', from: '', to: '', phone: '' },
+    pts: null
   };
-  var qid = '';
-  try { qid = (new URLSearchParams(location.search).get('id') || '').toUpperCase(); } catch(e) {}
-  var O = DATA[qid] || DATA['WS-2847'];
-  // the real order, if this id is in the shared store (customer + driver pages write it)
-  (function(){
-    try {
-      var list = JSON.parse(localStorage.getItem('wz_orders_v1') || '[]') || [];
-      var key = String(qid).replace('#', '');
-      var o = null;
-      for (var i = 0; i < list.length; i++) { if (String(list[i].id).replace('#', '') === key) { o = list[i]; } }
-      if (!o) return;
-      O.__found = true;
-      var AR = function(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
-      var ST = {
-        draft:            ['مسودة', 'حالة الطلب الآن: الطلب لسه متبعتش', ''],
-        pending_price:    ['مستني الموافقة على السعر', 'حالة الطلب الآن: مستني صاحب الشغل يحدد سعر التوصيل', ''],
-        pending_payment:  ['مستني الدفع', 'حالة الطلب الآن: مستني دفع سعر التوصيل', ''],
-        pending_transfer: ['مستني تأكيد التحويل', 'حالة الطلب الآن: مستني تأكيد التحويل', ''],
-        confirmed:        ['قيد التوصيل', 'حالة الطلب الآن: المندوب في الطريق إليك', '٢٠'],
-        cancelled:        ['ملغي', 'حالة الطلب الآن: تم إلغاء الطلب', '']
-      }[o.status] || ['قيد التوصيل', 'حالة الطلب الآن: المندوب في الطريق إليك', '٢٠'];
-      O.id = String(o.id).replace('#', '');
-      O.stateLabel = ST[0]; O.banner = ST[1]; O.count = ST[2];
-      if (o.price) O.price = AR(o.price);
-      if (o.title) O.sum.title = o.title;
-      if (o.from) O.sum.from = o.from;
-      if (o.to) O.sum.to = o.to;
-      if (o.phone) O.sum.phone = String(o.phone);
-      if (o.type === 'ride') O.sum.type = 'مشاوير';
-      else if (o.type === 'buy') O.sum.type = 'شراء من محل';
-      else O.sum.type = 'توصيل حاجة';
-      if (o.method === 'cash') O.pay = { op: 'كاش عند التسليم', num: '—' };
-      else if (o.method === 'instapay') O.pay = { op: 'انستاباي', num: 'wasali@instapay' };
-      var stage = o.driverStage || '';
-      if (stage === 'delivered') {
-        O.stateLabel = 'تم التسليم'; O.banner = 'حالة الطلب الآن: تم التسليم، شكرًا ليك'; O.count = '';
-        O.steps = O.steps.map(function(s){ return { label: s.label, time: s.time, icon: s.icon, state: 'done' }; });
-      } else if (stage === 'picked') {
-        O.stateLabel = 'في الطريق'; O.banner = 'حالة الطلب الآن: المندوب استلم الطلب وفي الطريق إليك';
-        O.steps = O.steps.map(function(s, i){ return { label: s.label, time: s.time, icon: s.icon, state: i < 2 ? 'done' : (i === 2 ? 'now' : 'todo') }; });
-      } else if (o.status === 'cancelled') {
-        O.steps = O.steps.map(function(s){ return { label: s.label, time: s.time, icon: s.icon, state: 'todo' }; });
-      }
-    } catch (e) {}
-  })();
-
-  if (qid && !O.__found) { O.id = String(qid).replace(/^#+/, ''); }
+  function notFound(){
+    var box = document.getElementById('notFound');
+    if (box) box.hidden = false;
+    var body = document.getElementById('trackBody');
+    if (body) body.style.display = 'none';
+  }
   // signed in: the row is the truth — same order number, price and status as the other pages
   (async function(){
     if (!window.WZDB) return;
     try {
       var list = await WZDB.orders();
-      if (!list || !list.length) return;
       var want = String(qid).replace(/^#+/, '').toLowerCase();
-      var o = list.filter(function(x){
+      var o = (list || []).filter(function(x){
         return String(x.orderNo || '').toLowerCase().indexOf(want) !== -1 || x.uuid === qid;
       })[0];
-      if (!o) return;
+      if (!o) { notFound(); return; }
       var AR = function(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
-      var LBL = { draft:'مسودة', pending_price:'مستني الموافقة على السعر', pending_payment:'مستني الدفع',
-                  pending_transfer:'مستني تأكيد التحويل', confirmed:'قيد التوصيل', cancelled:'ملغي' };
+      var LBL = { draft:'مسودة', pending_price:'مستني الموافقة على السعر',
+                  awaiting_payment:'مستني الدفع', pending_payment:'مستني الدفع',
+                  pending_transfer:'مستني تأكيد التحويل', confirmed:'مندوب في الطريق للاستلام',
+                  preparing:'اتحضر', picked_up:'اتحضر', on_the_way:'في الطريق',
+                  arrived:'وصل', delivered:'تم التسليم', cancelled:'ملغي' };
       O.id = String(o.orderNo || o.id).replace(/^#?WS-/, '');
       O.stateLabel = LBL[o.status] || 'قيد التوصيل';
       O.banner = 'حالة الطلب الآن: ' + O.stateLabel;
@@ -692,7 +652,18 @@ h1,h2,h3,p{margin:0}
       t('sumTitle', O.sum.title); t('sumType', O.sum.type);
       t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
       // no invented times or courier: the rail shows the states, the times stay empty until real events exist
-      O.steps = O.steps.map(function(st){ return { label: st.label, time: '', icon: st.icon, state: st.state }; });
+      var raw = o.raw || {};
+      var ARt = function(ts){ if (!ts) return ''; try { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch(e){ return ''; } };
+      var order = ['preparing', 'on_the_way', 'arrived', 'delivered'];
+      var cur = o.dbStatus === 'picked_up' ? 'preparing' : o.dbStatus;
+      var at = order.indexOf(cur);
+      O.steps = O.steps.map(function(st, i){
+        var state = 'todo';
+        if (at >= 0) state = i < at ? 'done' : (i === at ? 'now' : 'todo');
+        if (cur === 'delivered') state = 'done';
+        var times = [ARt(raw.picked_up_at), ARt(raw.picked_up_at), ARt(raw.on_the_way_at), ARt(raw.delivered_at)];
+        return { label: st.label, time: times[i] || '', icon: st.icon, state: state };
+      });
       if (typeof renderRail === 'function') renderRail();
       var here = document.querySelector('.mpin--b');
       if (here) here.style.display = o.courier ? '' : 'none';
@@ -709,7 +680,8 @@ h1,h2,h3,p{margin:0}
   t('statePillT', O.stateLabel); h('headEta', O.headEta);
   t('bannerTxt', O.banner); t('bannerCount', O.count); t('bannerEta', O.eta);
   t('priceV', O.price); t('sumPrice', O.price);
-  t('distTxt', 'تم احتساب السعر حسب المسافة (' + O.distance + ')');
+  var distEl = document.getElementById('distTxt');
+  if (distEl) distEl.textContent = O.distance ? 'المسافة: ' + O.distance : '';
   t('courName', O.courier.name); t('courL', O.courier.letter);
   t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
   t('payOp', O.pay.op); t('payNum', O.pay.num);
@@ -892,7 +864,7 @@ h1,h2,h3,p{margin:0}
       nav.appendChild(dash);
     }
   } else if (role === 'courier' || role === 'driver') {
-    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="index.html">حسابي</a>';
+    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="account.html">حسابي</a>';
   } else if (!who.email) {
     // signed out: حسابي leads to the login page
     var acc = nav.querySelector('a[href="account.html"]');
