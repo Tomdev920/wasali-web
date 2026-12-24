@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-home-2026-12-23-h15">
+<meta name="wasali-build" content="wz-home-2026-12-23-h16">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الرئيسية</title>
 <style>
@@ -442,7 +442,7 @@ h1,h2,h3,p{margin:0}
 <nav class="tabbar" aria-label="تنقل الموبايل">
   <a href="home.html" class="is-on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 3.8l8 6.6V20a1 1 0 0 1-1 1h-4.2v-6.2H9.2V21H5a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
   <a href="orders.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 3.6h10.4a1 1 0 0 1 1 1V21l-3.2-2.1-3 2.1-3-2.1L5.8 21V4.6a1 1 0 0 1 1-1z"/><path d="M9.4 8.2h5.2M9.4 12h5.2"/></svg><span>طلباتي</span></a>
-  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg><span>حسابي</span></a>
+  <a href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg><span>حسابي</span></a>
 </nav>
 
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
@@ -556,7 +556,26 @@ window.WZDB = (function(){
   var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
   var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
   var sb = null;
-  try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
+  function make(){ try { if (window.supabase && supabase.createClient) { sb = supabase.createClient(URL, KEY); } } catch(e) {} return sb; }
+  make();
+  // The SDK can arrive late or from a flaky host: wait for it and fall back to a second host
+  // instead of leaving every read returning null for the life of the page.
+  var ready = new Promise(function(res){
+    if (make()) return res(sb);
+    var tries = 0;
+    var t = setInterval(function(){
+      if (make()) { clearInterval(t); return res(sb); }
+      tries++;
+      if (tries === 8) {
+        try {
+          var el = document.createElement('script');
+          el.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+          document.head.appendChild(el);
+        } catch(e) {}
+      }
+      if (tries > 80) { clearInterval(t); res(null); }
+    }, 250);
+  });
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
@@ -567,8 +586,9 @@ window.WZDB = (function(){
   function dbStatus(s){ return TO_DB[s] || s; }
 
   async function session(){
-    if (!sb) return null;
-    try { var r = await sb.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
+    var c = sb || await ready;
+    if (!c) return null;
+    try { var r = await c.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
   }
   async function me(){
     var s = await session();
@@ -577,7 +597,8 @@ window.WZDB = (function(){
     var role = ((s.user.user_metadata && (s.user.user_metadata.role || s.user.user_metadata.user_role)) || '').toLowerCase();
     if (!role) {
       try {
-        var p = await sb.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle();
+        var c0 = sb || await ready;
+        var p = c0 ? await c0.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle() : null;
         if (p && p.data) { role = (p.data.role || '').toLowerCase(); cache.profile = p.data; }
       } catch(e) {}
     }
@@ -610,8 +631,15 @@ window.WZDB = (function(){
   }
 
   async function orders(){
-    var u = await me(); if (!u) return null;
-    var q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
+    var u = await me();
+    // on a cold page load the session may still be restoring: never report "no orders" for that
+    for (var i = 0; i < 8 && !u; i++) {
+      await new Promise(function(r){ setTimeout(r, 400); });
+      u = await me();
+    }
+    if (!u) return null;
+    var c = sb || await ready; if (!c) return null;
+    var q = c.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
     if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
     else if (u.role !== 'admin') q = q.eq('customer_id', u.id);
     var r = await q;
@@ -622,16 +650,15 @@ window.WZDB = (function(){
   async function createOrder(o){
     var u = await me(); if (!u) return null;
     var row = {
-      customer_id: u.id,
       kind: o.type || 'deliver',
       title: o.title || 'طلب',
       pickup_address: o.from || '—',
       dropoff_address: o.to || '—',
       customer_name: o.customer || (u.profile && u.profile.full_name) || '',
       customer_phone: o.phone || (u.profile && u.profile.phone) || '',
-      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
-      status: 'pending_price'
+      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash'
     };
+    if (o.notes) row.notes = o.notes;
     if (o.lat != null && o.lng != null && o.lat !== '' && o.lng !== '') {
       row.pickup_lat = Number(o.lat); row.pickup_lng = Number(o.lng);
     }
@@ -649,7 +676,8 @@ window.WZDB = (function(){
       if (!hit) return null; uuid = hit.uuid;
     }
     lastErr = '';
-    var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
+    var c = sb || await ready; if (!c) return null;
+    var r = await c.from('orders').update(patch).eq('id', uuid).select().single();
     if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
     return mapOrder(r.data);
   }
@@ -657,8 +685,50 @@ window.WZDB = (function(){
   function setPrice(id, price){ return update(id, { price: price, delivery_fee: price, status: 'awaiting_payment' }); }
 
   async function settings(){
-    if (!sb) return null;
-    try { var r = await sb.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+    var c = sb || await ready; if (!c) return null;
+    try { var r = await c.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  // receipts live in a private bucket: the path starts with the order uuid, that is what the policies check
+  async function uploadReceipt(orderId, file){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    var safe = String(file.name || 'receipt').replace(/[^\w.\-]+/g, '_');
+    var key = orderId + '/' + Date.now() + '-' + safe;
+    var r = await c.storage.from('receipts').upload(key, file, { upsert: true, contentType: file.type || 'image/png' });
+    if (r.error) { lastErr = r.error.message || 'upload failed'; return null; }
+    return key;
+  }
+  async function receiptUrl(key){
+    var c = sb || await ready; if (!c) return null;
+    if (!key) return null;
+    var r = await c.storage.from('receipts').createSignedUrl(key, 3600);
+    if (r.error) { lastErr = r.error.message; return null; }
+    return (r.data && r.data.signedUrl) || null;
+  }
+  // the two payment RPCs own the status move so a customer cannot write status directly
+  async function submitProof(orderId, o){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    o = o || {};
+    var r = await c.rpc('submit_payment_proof', { p_order_id: orderId, p_method: o.method || 'wallet',
+                        p_amount: o.amount != null ? Number(o.amount) : null, p_receipt_path: o.receipt || null });
+    if (r.error) { lastErr = r.error.message || 'rpc failed'; return null; }
+    return r.data || true;
+  }
+  async function payCash(orderId){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    var r = await c.rpc('pay_cash', { p_order_id: orderId });
+    if (r.error) { lastErr = r.error.message || 'rpc failed'; return null; }
+    return r.data || true;
+  }
+  // the customer's transfer receipt: one row in payment_proofs, the admin approves it
+  async function proof(orderId, o){
+    var u = await me(); if (!u) { lastErr = 'مفيش جلسة'; return null; }
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    o = o || {};
+    var row = { order_id: orderId, uploaded_by: u.id, method: o.method || 'wallet',
+                amount: o.amount != null ? Number(o.amount) : null, receipt_path: o.receipt || null };
+    var r = await c.from('payment_proofs').insert(row).select().single();
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    return r.data;
   }
   async function saveSettings(row){
     if (!sb) return null;
@@ -736,7 +806,7 @@ window.WZDB = (function(){
   }
 
   return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
-           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
 })();
