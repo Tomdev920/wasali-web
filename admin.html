@@ -1111,7 +1111,7 @@ window.WZDB = (function(){
   function $$(s){ return [].slice.call(document.querySelectorAll(s)); }
   function txt(s, v){ var e = $(s); if (e) e.textContent = v; }
   function ar(n){ return String(n == null ? '' : n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
-  function egp(n){ return moneyNum(n == null ? 0 : n) + ' ج.م'; }   // whole pounds never print a trailing .0
+  function egp(n){ var v = Number(n == null ? 0 : n); var s = (Math.round(v*100)%100===0)?String(Math.round(v)):String(Math.round(v*100)/100); return ar(s) + ' ج.م'; }   // self-contained: moneyNum lives in another script block
   function toast(m){ var t = $('#toast'); if (!t) return; var i = t.querySelector('.toast__i'); i.textContent = m; i.classList.add('is-on'); clearTimeout(t._h); t._h = setTimeout(function(){ i.classList.remove('is-on'); }, 2400); }
   var TYPE = { deliver: 'توصيل', buy: 'شراء', ride: 'مشاوير' };
 
