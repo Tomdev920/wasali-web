@@ -875,6 +875,13 @@ window.WZDB = (function(){
     return t;
   }
   // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+  }
   function moneyText(n){
     if (n == null || n === '' || !isFinite(Number(n))) return '';
     var d = String(Math.round(Number(n) * 100) / 100).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
@@ -1494,6 +1501,9 @@ window.WZDB = (function(){
         return;
       }
       if (window.WZ) {
+        // the database layer is the only place an order may be written: without it the page must say so, not fake a success
+        say('مقدرناش نسجل الطلب دلوقتي — الصفحة محتاجة تحديث. اضغط تحديث وجرب تاني.', false);
+        return;
         var n = 2848 + (WZ.all().length || 0);
         var now = new Date();
         var hh = now.getHours() % 12 || 12, mm = now.getMinutes();
