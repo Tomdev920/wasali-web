@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-14">
+<meta name="wasali-build" content="wz-admin-2026-12-23-15">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -831,6 +831,22 @@ window.WZDB = (function(){
     var c = sb || await ready; if (!c) return null;
     try { var r = await c.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
   }
+  // receipts live in a private bucket: the path starts with the order uuid, that is what the policies check
+  async function uploadReceipt(orderId, file){
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    var safe = String(file.name || 'receipt').replace(/[^\w.\-]+/g, '_');
+    var key = orderId + '/' + Date.now() + '-' + safe;
+    var r = await c.storage.from('receipts').upload(key, file, { upsert: true, contentType: file.type || 'image/png' });
+    if (r.error) { lastErr = r.error.message || 'upload failed'; return null; }
+    return key;
+  }
+  async function receiptUrl(key){
+    var c = sb || await ready; if (!c) return null;
+    if (!key) return null;
+    var r = await c.storage.from('receipts').createSignedUrl(key, 3600);
+    if (r.error) { lastErr = r.error.message; return null; }
+    return (r.data && r.data.signedUrl) || null;
+  }
   // the two payment RPCs own the status move so a customer cannot write status directly
   async function submitProof(orderId, o){
     var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
@@ -933,7 +949,7 @@ window.WZDB = (function(){
   }
 
   return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
-           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
 })();
@@ -1011,7 +1027,7 @@ window.WZDB = (function(){
       var role = q && q.data ? String(q.data.role || '').toLowerCase() : '';
       if (role === 'admin') { show(); return; }
       bounce('الحساب ده مش صاحب الشغل',
-        'الدور المسجل في profiles: ' + (role || 'مفيش صف للحساب ده في profiles') + '. اللوحة بتفتح لحساب role = admin بس.');
+        'الصفحة دي لصاحب الشغل بس.');
     });
   }, function(e){ fail('مشكلة في قراءة الجلسة', (e && e.message) || 'حاول تحديث الصفحة.'); });
 
