@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-13">
+<meta name="wasali-build" content="wz-orders-2026-12-23-14">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -634,7 +634,26 @@ window.WZDB = (function(){
   var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
   var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
   var sb = null;
-  try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
+  function make(){ try { if (window.supabase && supabase.createClient) { sb = supabase.createClient(URL, KEY); } } catch(e) {} return sb; }
+  make();
+  // The SDK can arrive late or from a flaky host: wait for it and fall back to a second host
+  // instead of leaving every read returning null for the life of the page.
+  var ready = new Promise(function(res){
+    if (make()) return res(sb);
+    var tries = 0;
+    var t = setInterval(function(){
+      if (make()) { clearInterval(t); return res(sb); }
+      tries++;
+      if (tries === 8) {
+        try {
+          var el = document.createElement('script');
+          el.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+          document.head.appendChild(el);
+        } catch(e) {}
+      }
+      if (tries > 80) { clearInterval(t); res(null); }
+    }, 250);
+  });
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
@@ -645,8 +664,9 @@ window.WZDB = (function(){
   function dbStatus(s){ return TO_DB[s] || s; }
 
   async function session(){
-    if (!sb) return null;
-    try { var r = await sb.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
+    var c = sb || await ready;
+    if (!c) return null;
+    try { var r = await c.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
   }
   async function me(){
     var s = await session();
@@ -655,7 +675,8 @@ window.WZDB = (function(){
     var role = ((s.user.user_metadata && (s.user.user_metadata.role || s.user.user_metadata.user_role)) || '').toLowerCase();
     if (!role) {
       try {
-        var p = await sb.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle();
+        var c0 = sb || await ready;
+        var p = c0 ? await c0.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle() : null;
         if (p && p.data) { role = (p.data.role || '').toLowerCase(); cache.profile = p.data; }
       } catch(e) {}
     }
@@ -689,7 +710,8 @@ window.WZDB = (function(){
 
   async function orders(){
     var u = await me(); if (!u) return null;
-    var q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
+    var c = sb || await ready; if (!c) return null;
+    var q = c.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
     if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
     else if (u.role !== 'admin') q = q.eq('customer_id', u.id);
     var r = await q;
