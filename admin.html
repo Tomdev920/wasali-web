@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="wasali-build" content="wz-admin-2026-12-23-17">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
@@ -654,6 +657,10 @@ img,svg{max-width:100%}
             <div><label for="sEtisalat">رقم اتصالات كاش</label><input id="sEtisalat" type="tel" inputmode="numeric" placeholder="011xxxxxxxx"></div>
             <div><label for="sVodafone">رقم فودافون كاش</label><input id="sVodafone" type="tel" inputmode="numeric" placeholder="010xxxxxxxx"></div>
             <div><label for="sInstapay">عنوان انستاباي</label><input id="sInstapay" type="text" placeholder="name@instapay"></div>
+            <div><label for="sArea">المنطقة اللي بتظهر في الهيدر</label><input id="sArea" type="text" placeholder="القناطر الخيرية"></div>
+            <div><label for="sScope">سطر نطاق التوصيل</label><input id="sScope" type="text" placeholder="توصيل داخل المدينة"></div>
+            <div><label for="sHours">مواعيد الشغل</label><input id="sHours" type="text" placeholder="من ١٠ ص لـ ١٢ بالليل"></div>
+            <div><label for="sWhats">رقم واتساب</label><input id="sWhats" type="text" inputmode="tel" placeholder="201065290347"></div>
           </div>
           <p class="aset__err" id="setErr"></p>
           <button class="aset__save" type="button" id="sSave">حفظ بيانات الدفع</button>
@@ -740,6 +747,13 @@ window.WZDB = (function(){
     if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
     if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
     if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/can no longer be cancelled/i.test(m)) return 'مبقاش ينفع تلغي الطلب، المندوب اتحرك خلاص';
+    if (/not approved yet/i.test(m)) return 'الطلب لسه مستني موافقة صاحب الشغل';
+    if (/not waiting for payment/i.test(m)) return 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+    if (/not a cash order/i.test(m)) return 'ده مش طلب كاش';
+    if (/does not belong to you|not your order/i.test(m)) return 'الطلب ده مش بتاعك';
+    if (/price has not been set/i.test(m)) return 'السعر لسه متحددش';
+    if (/22023/i.test(m)) return 'الطلب حالته اتغيرت، جرب تحدّث الصفحة';
     return 'حصلت مشكلة، جرب تاني';
   }
   var lastErrText = '';
@@ -790,6 +804,35 @@ window.WZDB = (function(){
     return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
   }
 
+  // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  // one place decides how an address is shown: never a bare coordinate pair
+  function addressText(v){
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return 'الموقع متحدد على الخريطة';
+    if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
+    return t;
+  }
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+  }
+  // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
+  function moneyText(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var d = String(Math.round(Number(n) * 100) / 100).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+    return '<bdi dir="rtl">' + d + ' ج.م</bdi>';
+  }
+  function fixPair(la, ln){
+    var a = (la == null || la === '') ? null : Number(la);
+    var b = (ln == null || ln === '') ? null : Number(ln);
+    if (a === null || b === null || !isFinite(a) || !isFinite(b)) return { lat: null, lng: null };
+    if (Math.abs(a) > 90) return { lat: b, lng: a };          // obvious transposition
+    if (a > b && a > 22 && a < 32 && b > 22 && b < 32) return { lat: b, lng: a };  // Egypt heuristic
+    return { lat: a, lng: b };
+  }
   function mapOrder(o){
     return {
       id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
@@ -797,17 +840,18 @@ window.WZDB = (function(){
       orderNo: o.order_no,
       type: o.kind,
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
-      from: o.pickup_address,
-      to: o.dropoff_address,
-      lat: o.pickup_lat, lng: o.pickup_lng,
-      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
+      from: addressText(o.pickup_address),
+      to: addressText(o.dropoff_address),
+      lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
+      toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
-      method: o.payment_method || 'cash',
+      method: o.payment_method || '',
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
       approved: o.approved === true,
+      priceAgreedAt: o.price_agreed_at || null,
       approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
@@ -1031,8 +1075,31 @@ window.WZDB = (function(){
       return { ok: false, error: lastErrText };
     }
   }
-  setTimeout(function(){ try { guardSession(); } catch(e){} }, 400);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  // shop identity (area, scope, hours, whatsapp) comes from settings; an empty value hides the element
+  async function applyShopSettings(){
+    try {
+      var st = await settings(); if (!st) return;
+      var MAP = { area: st.service_area, scope: st.delivery_scope, hours: st.working_hours, whatsapp: st.whatsapp_number };
+      Object.keys(MAP).forEach(function(k){
+        var v = MAP[k]; if (v == null) return;
+        v = String(v).trim();
+        var els = document.querySelectorAll('[data-shop="' + k + '"]');
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (!v) { el.style.display = 'none'; continue; }
+          el.style.display = '';
+          if (el.tagName === 'A') {
+            var digits = v.replace(/[^0-9]/g, '');
+            el.setAttribute('href', k === 'whatsapp' ? ('https://wa.me/' + digits) : el.getAttribute('href'));
+            if (el.textContent.trim()) el.textContent = el.textContent;
+          } else { el.textContent = v; }
+        }
+      });
+    } catch(e) {}
+  }
+  setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
+  setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, moneyText: moneyText, moneyNum: moneyNum, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1124,7 +1191,8 @@ window.WZDB = (function(){
   if (window.WZDB) {
     WZDB.settings().then(function(row){
       if (!row) return;
-      SET = { holder: row.holder_name || '', etisalat: row.etisalat_number || '', vodafone: row.vodafone_number || '', instapay: row.instapay_handle || '' };
+      SET = { holder: row.holder_name || '', etisalat: row.etisalat_number || '', vodafone: row.vodafone_number || '', instapay: row.instapay_handle || '',
+              area: row.service_area || '', scope: row.delivery_scope || '', hours: row.working_hours || '', whatsapp: row.whatsapp_number || '' };
       paintSet();
     });
   }
@@ -1133,6 +1201,7 @@ window.WZDB = (function(){
     $('#sEtisalat').value = SET.etisalat || '';
     $('#sVodafone').value = SET.vodafone || '';
     $('#sInstapay').value = SET.instapay || '';
+    ['sArea','sScope','sHours','sWhats'].forEach(function(id, i){ var e = document.getElementById(id); if (e) e.value = [SET.area, SET.scope, SET.hours, SET.whatsapp][i] || ''; });
   }
   paintSet();
   function validPhone(v){ return /^01[0125]\d{8}$/.test(String(v || '').replace(/\s/g, '')); }
@@ -1152,7 +1221,10 @@ window.WZDB = (function(){
     try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch(e){}
     $('#setOk').style.display = '';
     if (window.WZDB) {
-      WZDB.saveSettings({ holder_name: h, etisalat_number: e1, vodafone_number: v1, instapay_handle: ip }).then(function(r){
+      var gv = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+      WZDB.saveSettings({ holder_name: h, etisalat_number: e1, vodafone_number: v1, instapay_handle: ip,
+                          service_area: gv('sArea'), delivery_scope: gv('sScope'),
+                          working_hours: gv('sHours'), whatsapp_number: gv('sWhats') }).then(function(r){
         toast(r ? 'اتحفظت بيانات الدفع، والعميل هيشوفها فورًا' : 'اتحفظت محليًا، والنشر على السيرفر فشل');
       });
     } else { toast('اتحفظت بيانات الدفع، والعميل هيشوفها فورًا'); }
