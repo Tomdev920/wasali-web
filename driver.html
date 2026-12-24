@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-driver-2026-12-23-9">
+<meta name="wasali-build" content="wz-driver-2026-12-24-1">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلبات المندوب</title>
 <style>
@@ -983,8 +983,54 @@ window.WZDB = (function(){
   if (sb) sb.addEventListener('click', function(){
     LS = !LS; localStorage.setItem('wz_driver_share', LS ? '1' : '0'); paintShare();
     toast(LS ? 'العميل هيشوف موقعك' : 'العميل مش هيشوف موقعك دلوقتي');
+    if (LS) startShare(); else stopShare();
   });
   paintShare();
+
+  // ---- the writer behind that switch: the page used to remember a preference and send nothing.
+  // While the switch is on and there is a live order, the courier's position goes to courier_locations
+  // (the row the customer's track page reads), at most one write every 20 seconds.
+  var shareTimer = null, shareBusy = false, shareWarn = '';
+  function shareNote(msg){
+    shareWarn = msg || '';
+    var b = $('#shareBtn'); if (b) b.title = shareWarn;
+    if (msg) toast(msg);
+  }
+  function pushPosition(){
+    if (!LS || shareBusy) return;
+    var o = current(); if (!o || !o.uuid) return;          // nothing live to share
+    if (!window.WZDB || !WZDB.sb) return;
+    if (!navigator.geolocation) { shareNote('جهازك مش بيدعم تحديد الموقع'); return; }
+    shareBusy = true;
+    navigator.geolocation.getCurrentPosition(function(p){
+      var c = p.coords;
+      var row = { order_id: o.uuid, lat: c.latitude, lng: c.longitude,
+                  heading: (c.heading != null && isFinite(c.heading)) ? c.heading : null,
+                  speed: (c.speed != null && isFinite(c.speed)) ? c.speed : null,
+                  accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.round(c.accuracy) : null,
+                  updated_at: new Date().toISOString() };
+      WZDB.me().then(function(me){
+        if (me && me.id) row.courier_id = me.id;
+        return WZDB.sb.from('courier_locations').select('id').eq('order_id', o.uuid).limit(1);
+      }).then(function(r){
+        var hit = r && r.data && r.data[0];
+        var q = hit ? WZDB.sb.from('courier_locations').update(row).eq('id', hit.id)
+                    : WZDB.sb.from('courier_locations').insert(row);
+        return q.then(function(res){
+          shareBusy = false;
+          if (res && res.error) {
+            var em = String(res.error.message || '');
+            if (!shareWarn) shareNote(/row-level security/i.test(em) ? 'مشاركة الموقع مش مفعّلة على السيرفر' : 'مقدرناش نبعت موقعك — جرب تاني');
+          } else if (shareWarn) { shareWarn = ''; var b = $('#shareBtn'); if (b) b.title = ''; }
+        });
+      }).catch(function(){ shareBusy = false; });
+    }, function(){
+      shareBusy = false;
+      shareNote('مقدرناش نقرا موقعك — اسمح بالوصول للموقع من المتصفح');
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 });
+  }
+  function startShare(){ if (shareTimer) return; pushPosition(); shareTimer = setInterval(pushPosition, 20000); }
+  function stopShare(){ if (shareTimer) { clearInterval(shareTimer); shareTimer = null; } }
 
   var toastT = null;
   function toast(msg){
@@ -1002,6 +1048,7 @@ window.WZDB = (function(){
     WZDB.orders().then(function(l){ if (l) { DBLIST = l; paintAll(); } });
   };
   if (window.WZDB) WZDB.orders().then(function(l){ if (l) { DBLIST = l; paintAll(); } });
+  if (LS) setTimeout(startShare, 1500);
   function seed(){ /* nothing invented: the courier sees only real orders */ }
   seed();
   var LIVE_STATES = ['confirmed', 'preparing', 'picked_up', 'on_the_way', 'arrived'];
