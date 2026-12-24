@@ -1299,8 +1299,9 @@ window.WZDB = (function(){
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
         map.on('click', function(e){ touched = true; setPin(e.latlng.lat, e.latlng.lng, false); });
       }
-      if (!marker) { var c0 = chosen ? [chosen.lat, chosen.lng] : start; setPin(c0[0], c0[1], false, null, false); touched = false; }
-      setTimeout(function(){ try { map.invalidateSize(); } catch(e) {} }, 180);
+      setTimeout(function(){ try { map.invalidateSize(); } catch(e) {}
+        // the pin is dropped after the container has a size, otherwise Leaflet draws it off-view
+        if (!marker) { var c0 = chosen ? [chosen.lat, chosen.lng] : start; setPin(c0[0], c0[1], false, null, false); touched = false; } }, 220);
       // the map opens centred on the shop, but with NO pin: nothing can be submitted until
       // a real device fix or a deliberate tap creates one
       chosen = null;
