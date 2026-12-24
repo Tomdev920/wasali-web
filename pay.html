@@ -84,7 +84,9 @@ h1,h2,h3,p{margin:0}
 .bell__dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:1.5px solid #fff}
 
 /* ------------------------------------------------ tracking card */
-.track{padding-top:14px}
+html,body{overflow-x:clip;max-width:100%}
+img,svg{max-width:100%}
+.track{padding-top:10px}
 .track__card{
   position:relative;overflow:hidden;border-radius:26px;background:var(--grad);color:#fff;
   box-shadow:0 18px 40px rgba(238,92,20,.26);
@@ -134,6 +136,9 @@ h1,h2,h3,p{margin:0}
 .step.is-now .step__label{font-weight:800;font-size:13px}
 
 .track__card[hidden]{display:none}
+.track__card.is-empty{padding:12px 16px}
+.track__card.is-empty .track__grid{display:block}
+.track__card.is-empty .track__sub{margin-top:4px;opacity:.95}
 .step.is-done .step__dot{background:#fff;border-color:#fff;color:var(--orange-deep);opacity:.72}
 .track__side{display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding-inline-start:24px}
 .track-btn{
@@ -474,14 +479,14 @@ h1,h2,h3,p{margin:0}
       <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>طلب رقم <b id="payChip">…</b> • <span id="payChipPlace">بنقرا الطلب…</span></span>
     </div>
 
-    <div class="pban">
+    <div class="pban" id="payBanner">
       <span class="pban__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg></span>
       <div>
         <p class="pban__t">الطلب اتوافق عليه</p>
         <p class="pban__m">تمام، طلبك جاهز للدفع دلوقتي</p>
       </div>
-      <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج</span>
-      <p class="fstate" id="payGate" style="display:none">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</p>
+      <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج.م</span>
+      <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</span></p>
     </div>
 
     <p class="mtitle">اختار طريقة الدفع</p>
@@ -505,7 +510,7 @@ h1,h2,h3,p{margin:0}
         <p class="fstate" id="numMissing" style="display:none">رقم المحفظة ده مش متاح دلوقتي، اختار طريقة تانية</p>
         <div class="amt">
           <span class="amt__l">المبلغ اللي هتحوّله</span>
-          <span class="amt__v"><span id="payAmount">—</span> جنيه</span>
+          <span class="amt__v"><span id="payAmount">—</span> ج.م</span>
           <button class="num__b" type="button" id="copyAmt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2.4"/><path d="M15.6 5.4H6.8a2 2 0 0 0-2 2v8.8"/></svg>نسخ</button>
         </div>
         <div class="steps">
@@ -526,7 +531,7 @@ h1,h2,h3,p{margin:0}
           <span class="frow__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.6" width="18" height="14.8" rx="2.6"/><circle cx="8.6" cy="9.8" r="1.6"/><path d="M4 17l4.6-4.4 3.2 3 2.6-2.4L20 18"/></svg></span>
           <div style="flex:1;min-width:0">
             <p class="frow__n" id="fName">screenshot_tahweel.jpg</p>
-            <p class="frow__m" id="fMeta">1.2 MB · PNG/JPG</p>
+            <p class="frow__m" id="fMeta"><bdi dir="ltr">1.2 MB · PNG/JPG</bdi></p>
           </div>
           <button class="frow__x" type="button" id="fDel" aria-label="حذف الصورة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 7h14.8M9.4 7V4.8h5.2V7M6.6 7l.8 12.2h9.2L17.4 7"/></svg></button>
         </div>
@@ -624,6 +629,35 @@ window.WZDB = (function(){
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
+  // raw Postgres text never reaches the customer: map it, and keep the real one in the console
+  function dbErrorText(msg){
+    var m = String(msg || '');
+    if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
+    if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    return 'حصلت مشكلة، جرب تاني';
+  }
+  var lastErrText = '';
+  function lastErrorText(){ return lastErrText; }
+  // a token for a deleted account is still "valid": check the profiles row really exists
+  var guardDone = false;
+  async function guardSession(){
+    if (guardDone) return true;
+    guardDone = true;
+    try {
+      var c = sb || await ready; if (!c) return true;
+      var s = await c.auth.getSession();
+      var u = s && s.data && s.data.session && s.data.session.user;
+      if (!u) return true;
+      var p = await c.from('profiles').select('id').eq('id', u.id).maybeSingle();
+      if (!p || p.error || p.data) return true;      // an error is not proof the row is gone
+      try { await c.auth.signOut(); } catch(e){}
+      try { localStorage.removeItem('wz_session'); } catch(e){}
+      var here = (location.pathname.split('/').pop() || 'index.html');
+      if (here !== 'index.html' && here !== '') location.replace('index.html?stale=1');
+      return false;
+    } catch(e){ return true; }
+  }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -660,6 +694,8 @@ window.WZDB = (function(){
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
       from: o.pickup_address,
       to: o.dropoff_address,
+      lat: o.pickup_lat, lng: o.pickup_lng,
+      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
       customer: o.customer_name,
       phone: o.customer_phone,
       method: o.payment_method || 'cash',
@@ -709,7 +745,12 @@ window.WZDB = (function(){
     }
     lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    if (r.error) {
+      console.error('[db] createOrder', r.error);
+      lastErr = r.error.message || 'insert failed';
+      lastErrText = dbErrorText(lastErr);
+      return null;
+    }
     return mapOrder(r.data);
   }
 
@@ -857,7 +898,33 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  // the price-agree write belongs to the RPC, not a raw update: it enforces the state machine
+  async function confirmPrice(orderUuid){
+    var c = sb || await ready;
+    lastErr = ''; lastErrText = '';
+    if (!c) { lastErrText = 'مفيش اتصال'; return { ok: false, error: lastErrText }; }
+    try {
+      var r = await c.rpc('customer_confirm_price', { p_order_id: orderUuid });
+      if (r.error) {
+        console.error('[db] confirmPrice', r.error);
+        var m = String(r.error.message || ''), code = String(r.error.code || '');
+        if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
+        else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
+        else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (code === '22023') lastErrText = m;
+        else lastErrText = 'حصلت مشكلة، جرب تاني';
+        lastErr = m;
+        return { ok: false, error: lastErrText };
+      }
+      return { ok: true, data: r.data };
+    } catch(e) {
+      console.error('[db] confirmPrice threw', e);
+      lastErrText = 'حصلت مشكلة، جرب تاني';
+      return { ok: false, error: lastErrText };
+    }
+  }
+  setTimeout(function(){ try { guardSession(); } catch(e){} }, 400);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -868,7 +935,7 @@ window.WZDB = (function(){
   window.addEventListener('error', function(e){ var w=document.getElementById('whyTxt'); if(w) w.textContent = 'خطأ: ' + (e.message||'') + ' @' + (e.lineno||''); });
   var params = new URLSearchParams(location.search);
   var DEV = params.get('dev') === '1';
-  var id = params.get('id') || '#2847';
+  var id = params.get('id') || '';
   var order = (window.WZ && WZ.get(id)) || null;
   // signed in: the row is the truth (order_no, price, method), the local demo is only the offline fallback
   (async function(){
@@ -879,9 +946,16 @@ window.WZDB = (function(){
       READ_DONE = true;
       if (!list.length) { if (!order) showMissing(); return; }
       var want = String(id).replace('#', '').toLowerCase();
+      if (!want) {
+        // no id: never guess which order he means
+        var act = list.filter(function(o){ return ['delivered','cancelled'].indexOf(o.dbStatus) === -1; });
+        if (act.length === 1) { location.replace('pay.html?id=' + encodeURIComponent(act[0].orderNo || act[0].id)); return; }
+        if (!act.length) { showMissing(); return; }
+        location.replace('orders.html'); return;
+      }
       var hit = list.filter(function(o){
         return String(o.orderNo || '').toLowerCase().indexOf(want) !== -1 || o.id === id || o.uuid === id;
-      })[0] || list[0];
+      })[0];
       order = hit; READ_DONE = true;
       method = (hit.method === 'instapay' || hit.method === 'vodafone' || hit.method === 'etisalat') ? hit.method : 'etisalat';
       paintOrder(); paintMethod(); gate();
@@ -897,8 +971,8 @@ window.WZDB = (function(){
   })();
   function paintOrder(){
     if (!order) return;
-    txt('#payPrice', fmt(order.price));
-    txt('#payAmount', fmt(order.price));
+    txt('#payPrice', fmt(priceNum()));
+    txt('#payAmount', fmt(priceNum()));
     txt('#payChip', '#' + String(order.orderNo || order.id).replace(/^#?WS-/, ''));
     txt('#payChipPlace', order.from || '');
   }
@@ -959,11 +1033,25 @@ window.WZDB = (function(){
     if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '';
     return ar(String(Math.round(Number(v) * 100) / 100));
   }
-  function noPrice(){ return !order || order.price == null || order.price === '' || order.dbStatus === 'pending_price'; }
+  function priceNum(){
+    var v = order && order.price;
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return null;
+    return n;
+  }
+  // no price means no payment form at all: the RPC would reject it and the customer would pay a number that does not exist
+  function noPrice(){ return !order || priceNum() === null || order.dbStatus === 'pending_price'; }
   function gate(){
     var g = document.getElementById('payGate');
     var off = noPrice();
     if (g) g.style.display = off ? '' : 'none';
+    var ban = document.getElementById('payBanner');
+    if (ban) ban.style.display = off ? 'none' : '';
+    var gateTxt = document.getElementById('payGateTxt');
+    if (gateTxt && order) gateTxt.textContent = order.dbStatus === 'pending_price'
+      ? 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.'
+      : 'الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.';
     ['#drop', '#dropBtn', '#sendBtn', '#copyAmt', '#cashLink'].forEach(function(sel){
       var e = document.querySelector(sel);
       if (!e) return;
@@ -1023,7 +1111,8 @@ window.WZDB = (function(){
     if (f.size > 5 * 1024 * 1024) { toast('الصورة أكبر من ٥ ميجا، صغّرها وحاول تاني'); input.value = ''; return; }
     shot = { name: f.name, size: f.size, file: f };
     txt('#fName', f.name);
-    txt('#fMeta', (f.size / 1048576).toFixed(1) + ' MB · PNG/JPG');
+    var fm = document.getElementById('fMeta');
+    if (fm) fm.innerHTML = '<bdi dir="ltr">' + (f.size / 1048576).toFixed(1) + ' MB · PNG/JPG</bdi>';
     $('#fRow').classList.add('is-on');
     $('#drop').style.display = 'none';
     $('#sendBtn').disabled = false;
