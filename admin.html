@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-12">
+<meta name="wasali-build" content="wz-admin-2026-12-23-13">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -442,6 +442,7 @@ h1,h2,h3,p{margin:0}
 .aadd{margin-top:10px}
 .aadd__tg{width:100%;min-height:44px;border-radius:12px;border:1.5px dashed #F3C9B4;background:#FFF9F5;color:#C2410C;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
 .aadd__tg:hover{background:#FFF1E8}
+.aform[hidden]{display:none}
 .aform{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid #F3E8E1;border-radius:14px;background:#FFFDFB}
 .aform label{display:block;font-size:11.5px;font-weight:800;color:var(--grey)}
 .aform input{display:block;width:100%;height:44px;margin-top:5px;border-radius:11px;border:1.5px solid #EEDFD6;background:#fff;padding:0 11px;font-size:14px;font-weight:700;color:var(--navy);font-family:inherit}
@@ -449,6 +450,18 @@ h1,h2,h3,p{margin:0}
 .aform__hint{font-size:11px;color:var(--grey);font-weight:700;line-height:1.7}
 .aform__msg{font-size:12px;font-weight:800;min-height:16px;line-height:1.7}
 .aform__go{min-height:46px;border-radius:12px;background:var(--grad);color:#fff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+
+
+.acust{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #F7EFE9}
+.acust:last-child{border-bottom:0}
+.acust__b{flex:1 1 auto;min-width:0}
+.acust__n{font-size:13.5px;font-weight:800;color:var(--navy)}
+.acust__p{font-size:11px;font-weight:700;color:var(--grey);direction:ltr;margin-inline-start:6px}
+.acust__a{font-size:11.5px;color:var(--grey);font-weight:700;margin-top:3px;line-height:1.6}
+.acust__m{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--navy)}
+.acust__m b{font-weight:800;white-space:nowrap}
+.acust__m span{color:var(--grey);font-weight:700;white-space:nowrap}
+.acust__d{color:var(--grey);font-weight:700}
 
 
 /* ---- phone layout: one column, full-width cards, sidebar becomes a bottom bar */
@@ -617,17 +630,7 @@ h1,h2,h3,p{margin:0}
         <section class="acard" id="customers">
           <h2 class="acard__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg>العملاء</h2>
           <div id="custs"><p class="aempty">بنحمّل العملاء…</p></div>
-          <div class="aadd">
-            <button class="aadd__tg" type="button" id="addCustTg">+ إضافة عميل</button>
-            <form class="aform" id="addCust" hidden>
-              <label>الاسم<input name="full_name" type="text" autocomplete="off" required></label>
-              <label>رقم الموبايل<input name="phone" type="tel" inputmode="numeric" autocomplete="off" required></label>
-              <label>الباسورد<input name="password" type="password" autocomplete="new-password" required minlength="6"></label>
-              <p class="aform__hint">العميل بيدخل برقم الموبايل ده والباسورد اللي هتكتبه هنا.</p>
-              <p class="aform__msg" id="addCustMsg"></p>
-              <button class="aform__go" type="submit">اعمل حساب العميل</button>
-            </form>
-          </div>
+
         </section>
 
         <section class="acard" id="set">
@@ -770,6 +773,9 @@ window.WZDB = (function(){
       payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
       status: 'pending_price'
     };
+    if (o.lat != null && o.lng != null && o.lat !== '' && o.lng !== '') {
+      row.pickup_lat = Number(o.lat); row.pickup_lng = Number(o.lng);
+    }
     lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
     if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
@@ -1150,10 +1156,29 @@ window.WZDB = (function(){
     WZDB.customers().then(function(list){
       if (!list) { box.innerHTML = '<p class="aempty">مش قادرين نجيب العملاء دلوقتي</p>'; return; }
       if (!list.length) { box.innerHTML = '<p class="aempty">مفيش عملاء متسجلين لسه</p>'; return; }
+      // per-customer numbers, straight from the order rows already loaded
+      var rows = all();
+      var stat = {};
+      rows.forEach(function(o){
+        var cid = (o.raw && o.raw.customer_id) || '';
+        if (!cid) return;
+        var s2 = stat[cid] || (stat[cid] = { n: 0, spent: 0, last: 0, addr: '' });
+        s2.n += 1;
+        if (o.dbStatus === 'delivered') s2.spent += (o.price || 0);
+        var t = o.createdAt || 0;
+        if (t > s2.last) { s2.last = t; s2.addr = o.to || ''; }
+      });
       box.innerHTML = list.map(function(c){
-        return '<div class="adrv"><span class="adrv__av">' + (c.name || 'ع').trim().charAt(0) + '</span>' +
-          '<span class="adrv__n">' + c.name + '</span>' +
-          '<span class="adrv__s adrv__s--off">' + (c.phone || 'بدون رقم') + '</span></div>';
+        var st = stat[c.id] || { n: 0, spent: 0, last: 0, addr: '' };
+        var last = st.last ? new Date(st.last).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : 'مفيش طلبات';
+        return '<div class="acust">' +
+          '<span class="adrv__av">' + (c.name || 'ع').trim().charAt(0) + '</span>' +
+          '<div class="acust__b">' +
+            '<p class="acust__n">' + c.name + ' <span class="acust__p">' + (c.phone || 'بدون رقم') + '</span></p>' +
+            '<p class="acust__a">' + (st.addr ? 'آخر عنوان: ' + st.addr : 'مفيش عنوان لسه') + '</p>' +
+            '<p class="acust__m"><b>' + ar(st.n) + ' طلب</b><b>' + ar(st.spent) + ' ج</b><span>' + last + '</span></p>' +
+          '</div>' +
+        '</div>';
       }).join('');
     });
   }
@@ -1202,7 +1227,7 @@ window.WZDB = (function(){
   function paintAll(){ paintOrders(); paintPayments(); paintStats(); paintDrivers(); paintCustomers(); }
   paintAll();
   wireCreate('addCourier', 'addCourierMsg', 'addCourierTg', 'courier');
-  wireCreate('addCust', 'addCustMsg', 'addCustTg', 'customer');
+
 
   // ---- sign out: end the Supabase session and go back to the login page
   var outBtn = $('#signOut');
