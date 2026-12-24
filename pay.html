@@ -635,6 +635,13 @@ window.WZDB = (function(){
     if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
     if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
     if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/can no longer be cancelled/i.test(m)) return 'مبقاش ينفع تلغي الطلب، المندوب اتحرك خلاص';
+    if (/not approved yet/i.test(m)) return 'الطلب لسه مستني موافقة صاحب الشغل';
+    if (/not waiting for payment/i.test(m)) return 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+    if (/not a cash order/i.test(m)) return 'ده مش طلب كاش';
+    if (/does not belong to you|not your order/i.test(m)) return 'الطلب ده مش بتاعك';
+    if (/price has not been set/i.test(m)) return 'السعر لسه متحددش';
+    if (/22023/i.test(m)) return 'الطلب حالته اتغيرت، جرب تحدّث الصفحة';
     return 'حصلت مشكلة، جرب تاني';
   }
   var lastErrText = '';
@@ -702,6 +709,8 @@ window.WZDB = (function(){
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
+      approved: o.approved === true,
+      approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
       when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -911,6 +920,7 @@ window.WZDB = (function(){
         if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
         else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
         else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (/not waiting for payment/i.test(m)) lastErrText = 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
         else if (code === '22023') lastErrText = m;
         else lastErrText = 'حصلت مشكلة، جرب تاني';
         lastErr = m;
@@ -1042,16 +1052,34 @@ window.WZDB = (function(){
   }
   // no price means no payment form at all: the RPC would reject it and the customer would pay a number that does not exist
   function noPrice(){ return !order || priceNum() === null || order.dbStatus === 'pending_price'; }
+  // a payment page may only offer a payment the database will accept
+  var PAYABLE = ['awaiting_payment', 'pending_payment', 'rejected'];
+  function payable(){ return !!order && PAYABLE.indexOf(order.dbStatus) !== -1; }
+  function notPayableText(){
+    var st = order ? order.dbStatus : '';
+    if (st === 'pending_transfer') return 'التحويل بتاعك مستني تأكيد صاحب الشغل — مش محتاج تدفع تاني.';
+    if (st === 'confirmed' || st === 'preparing' || st === 'picked_up' || st === 'on_the_way' || st === 'arrived' || st === 'delivered')
+      return 'الطلب متأكد خلاص، الدفع خلص.';
+    if (st === 'cancelled') return 'الطلب ملغي — مفيش دفع.';
+    if (st === 'rejected') return 'التحويل اترفض — ارفع صورة تانية.';
+    return 'الطلب ده مش مستني دفع دلوقتي.';
+  }
   function gate(){
     var g = document.getElementById('payGate');
-    var off = noPrice();
+    var off = noPrice() || !payable();
     if (g) g.style.display = off ? '' : 'none';
     var ban = document.getElementById('payBanner');
     if (ban) ban.style.display = off ? 'none' : '';
     var gateTxt = document.getElementById('payGateTxt');
-    if (gateTxt && order) gateTxt.textContent = order.dbStatus === 'pending_price'
-      ? 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.'
-      : 'الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.';
+    if (gateTxt && order) gateTxt.textContent = !payable()
+      ? notPayableText()
+      : (order.dbStatus === 'pending_price'
+          ? 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.'
+          : 'الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.');
+    ['.mtabs', '.pgrid', '#payAmount', '#copyAmt'].forEach(function(sel){
+      var e2 = document.querySelector(sel);
+      if (e2) e2.style.display = off ? 'none' : '';
+    });
     ['#drop', '#dropBtn', '#sendBtn', '#copyAmt', '#cashLink'].forEach(function(sel){
       var e = document.querySelector(sel);
       if (!e) return;
@@ -1146,7 +1174,7 @@ window.WZDB = (function(){
         })
       : WZDB.submitProof(uuid, { method: method, amount: order.price, receipt: shot.name, sender: sp });
     go.then(function(ok){
-      if (!ok) { toast('مقدرناش نسجل التحويل — ' + (WZDB.lastError() || 'جرب تاني')); btn.disabled = false; return; }
+      if (!ok) { toast('مقدرناش نسجل التحويل — ' + ((WZDB.dbErrorText ? WZDB.dbErrorText(WZDB.lastError()) : WZDB.lastError()) || 'جرب تاني')); btn.disabled = false; return; }
       toast('استلمنا التحويل، مستني تأكيد صاحب الشغل');
       setTimeout(function(){ location.href = 'track.html?id=' + encodeURIComponent(order.orderNo || ''); }, 900);
     }, function(){ toast('مشكلة في الاتصال — جرب تاني'); btn.disabled = false; });
@@ -1157,7 +1185,7 @@ window.WZDB = (function(){
     var uuid = order.uuid || order.id;
     if (window.WZDB && order.uuid) {
       WZDB.payCash(uuid).then(function(ok){
-        if (!ok) { toast('مش قادرين نأكد الطلب — ' + (WZDB.lastError() || 'جرب تاني')); return; }
+        if (!ok) { toast('مش قادرين نأكد الطلب — ' + ((WZDB.dbErrorText ? WZDB.dbErrorText(WZDB.lastError()) : WZDB.lastError()) || 'جرب تاني')); return; }
         toast('تمام، هتدفع كاش للمندوب عند التسليم');
         setTimeout(function(){ location.href = 'track.html?id=' + encodeURIComponent(order.orderNo || ''); }, 900);
       });
