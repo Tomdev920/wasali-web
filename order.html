@@ -1353,10 +1353,12 @@ window.WZDB = (function(){
     }
     function search(q){
       var key = q.trim();
-      if (key.length < 3) { hideResults(); return; }
-      if (sCache[key]) { paintResults(sCache[key]); return; }
-      fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(key) + '&limit=6&lang=ar', { headers: { 'Accept': 'application/json' } })
-        .then(function(r){ return r.json(); })
+      if (key.length < 2) { hideResults(); return; }
+      if (sCache[key] && sCache[key].length) { paintResults(sCache[key]); return; }
+      var failed = false;
+      // photon rejects lang=ar (400) and has no Egyptian bias: ask without lang and inside Egypt's box
+      fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(key) + '&limit=6&bbox=24.6,22.0,36.9,31.8')
+        .then(function(r){ if (!r.ok) throw new Error('photon ' + r.status); return r.json(); })
         .then(function(d){
           var list = ((d && d.features) || []).map(function(f){
             var p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
@@ -1364,9 +1366,29 @@ window.WZDB = (function(){
             var area = [p.street, p.district, p.city, p.state].filter(Boolean).filter(function(x){ return x !== name; }).slice(0, 3).join('، ');
             return { name: name, area: area || 'بدون تفاصيل', lat: c[1], lon: c[0] };
           }).filter(function(x){ return isFinite(x.lat) && isFinite(x.lon); });
-          sCache[key] = list; paintResults(list);
+          if (list.length) { sCache[key] = list; paintResults(list); return; }
+          return nominatim(key);
         })
-        .catch(function(){ paintResults([]); });
+        .catch(function(){ return nominatim(key); });
+      function nominatim(k){
+        return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&q=' + encodeURIComponent(k) + '&limit=6&accept-language=ar&countrycodes=eg', { headers: { 'Accept': 'application/json' } })
+          .then(function(r){ if (!r.ok) throw new Error('nominatim ' + r.status); return r.json(); })
+          .then(function(d){
+            var list = (d || []).map(function(it){
+              var nm = String(it.name || (it.display_name || '').split(',')[0] || 'مكان');
+              var area = String(it.display_name || '').split(',').slice(1, 4).map(function(x){ return x.trim(); }).filter(Boolean).join('، ');
+              return { name: nm, area: area || 'بدون تفاصيل', lat: Number(it.lat), lon: Number(it.lon) };
+            }).filter(function(x){ return isFinite(x.lat) && isFinite(x.lon); });
+            if (list.length) { sCache[key] = list; paintResults(list); }
+            else { paintResults([]); }
+          })
+          .catch(function(){ failed = true; paintFail(); });
+      }
+    }
+    function paintFail(){
+      if (!sBox) return;
+      sBox.innerHTML = '<div class="mresults__e">البحث مش متاح دلوقتي، استخدم موقعك أو حرّك الدبوس</div>';
+      sBox.hidden = false; sItems = []; sOn = -1;
     }
     if (sIn) sIn.addEventListener('input', function(){
       clearTimeout(sTimer);
