@@ -672,6 +672,13 @@ window.WZDB = (function(){
     if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
     if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
     if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/can no longer be cancelled/i.test(m)) return 'مبقاش ينفع تلغي الطلب، المندوب اتحرك خلاص';
+    if (/not approved yet/i.test(m)) return 'الطلب لسه مستني موافقة صاحب الشغل';
+    if (/not waiting for payment/i.test(m)) return 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+    if (/not a cash order/i.test(m)) return 'ده مش طلب كاش';
+    if (/does not belong to you|not your order/i.test(m)) return 'الطلب ده مش بتاعك';
+    if (/price has not been set/i.test(m)) return 'السعر لسه متحددش';
+    if (/22023/i.test(m)) return 'الطلب حالته اتغيرت، جرب تحدّث الصفحة';
     return 'حصلت مشكلة، جرب تاني';
   }
   var lastErrText = '';
@@ -1158,6 +1165,14 @@ window.WZDB = (function(){
           O.pay.op = (LAB[mk] || mk) + (NAM[mk] ? ' — ' + NAM[mk] : '');
           O.pay.num = NUM[mk] ? String(NUM[mk]) : (mk === 'cash' ? 'هتدفع كاش للمندوب عند التسليم' : 'مفيش رقم محفوظ للطريقة دي');
           t('payOp', O.pay.op); t('payNum', O.pay.num);
+      // cancelling is only possible before the courier moves
+      try {
+        var CANCEL_OK = ['pending_price','awaiting_payment','pending_payment','pending_transfer','rejected','confirmed'];
+        var cbtn = document.getElementById('cancelBtn');
+        if (cbtn) cbtn.style.display = CANCEL_OK.indexOf(o.dbStatus) !== -1 ? '' : 'none';
+        var cconf = document.getElementById('cancelConfirm');
+        if (cconf) cconf.classList.remove('is-on');
+      } catch(e) {}
       // the agree button only makes sense while the order waits for payment
       var ab = document.getElementById('agreeBtn');
       if (ab) {
@@ -1294,7 +1309,7 @@ window.WZDB = (function(){
     if(!window.WZDB || !window.__wzOrder){ say('محتاج نتصل بالسيرفر الأول'); return; }
     cy.disabled = true;
     WZDB.setStatus(window.__wzOrder.uuid || window.__wzOrder.id, 'cancelled').then(function(ok){
-      if(!ok){ cy.disabled = false; say('مقدرناش نلغي الطلب — ' + (WZDB.lastError() || 'جرب تاني')); return; }
+      if(!ok){ cy.disabled = false; say('مقدرناش نلغي الطلب — ' + ((WZDB.dbErrorText && WZDB.dbErrorText(WZDB.lastError())) || 'جرب تاني')); return; }
       if(cb){ cb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>تم إلغاء الطلب'; cb.style.opacity = '.7'; cb.disabled = true; }
       var pill = document.getElementById('statePill'), pillT = document.getElementById('statePillT');
       if(pillT) pillT.textContent = 'ملغي';
