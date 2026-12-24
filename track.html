@@ -432,6 +432,7 @@ img,svg{max-width:100%}
 .card2__foot{margin-top:12px;padding-top:10px;border-top:1px dashed #EFE3DB;font-size:11px;color:var(--grey-2);display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
 .price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .price b{font-size:30px;font-weight:800;color:var(--navy);line-height:1;white-space:nowrap;overflow:visible;text-overflow:clip;min-width:auto}
+.price__u{font-size:13px;color:var(--grey);font-weight:700;white-space:nowrap}
 .price span{font-size:13px;color:var(--grey);font-weight:700}
 .muted{font-size:11.5px;color:var(--grey);margin-top:6px;line-height:1.7}
 .pay2{margin-top:12px;background:#FBF7F4;border-radius:14px;padding:12px 13px}
@@ -566,7 +567,7 @@ img,svg{max-width:100%}
 
       <section class="card2">
         <h2 class="card2__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.4v5.2M17.8 9.4v5.2"/></svg>سعر التوصيل</h2>
-        <p class="price"><b id="priceV">٣٥</b><span>ج</span></p>
+        <p class="price"><b id="priceV">—</b><span class="price__u">ج.م</span></p>
         <p class="muted" id="distTxt"></p>
         <div class="btn-row">
           <button class="btn btn--solid" type="button" id="agreeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>موافق على السعر</button>
@@ -585,7 +586,7 @@ img,svg{max-width:100%}
         <div class="sum__row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span><b>الاستلام</b><span id="sumFrom">مدينة نصر، شارع عباس العقاد، بجوار كافيه ريكا، أمام مسجد الهدى، 19011</span></span></div>
         <div class="sum__row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span><b>التسليم</b><span id="sumTo">المعادي، شارع ٩، أمام مسجد الهدى، الدور الثالث</span></span></div>
         <div class="sum__row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 3.8h2.3l1.1 2.9-1.6 1.1a10.6 10.6 0 0 0 5.9 5.9l1.1-1.6 2.9 1.1v2.3a2 2 0 0 1-2.2 2A16.7 16.7 0 0 1 5.4 6a2 2 0 0 1 2-2.2z"/></svg><span><b>رقم المستلم</b><span id="sumPhone">0100 123 4567</span></span></div>
-        <p class="sum__p"><span>سعر التوصيل</span><span><b id="sumPrice">٣٥</b> ج</span></p>
+        <p class="sum__p"><span>سعر التوصيل</span><span><b id="sumPrice">—</b> <span class="price__u">ج.م</span></span></p>
       </section>
     </div>
   </div>
@@ -1151,7 +1152,8 @@ window.WZDB = (function(){
                   preparing:'اتحضر', picked_up:'اتحضر', on_the_way:'في الطريق',
                   arrived:'وصل', delivered:'تم التسليم', cancelled:'ملغي' };
       O.id = String(o.orderNo || o.id).replace(/^#?WS-/, '');
-      O.stateLabel = LBL[o.status] || 'قيد التوصيل';
+      // the pill and the state line read the database status, the same value the rail uses
+      O.stateLabel = LBL[o.dbStatus] || LBL[o.status] || 'قيد التوصيل';
       O.banner = 'حالة الطلب الآن: ' + O.stateLabel;
       if (o.price != null) { O.price = (WZDB.moneyNum ? WZDB.moneyNum(o.price) : AR(o.price)); }
       if (o.title) O.sum.title = o.title;
@@ -1194,8 +1196,8 @@ window.WZDB = (function(){
         }
       } catch(e) {}
       t('bannerTxt', O.banner); t('bannerCount', '');
-      if (document.getElementById('priceV')) document.getElementById('priceV').textContent = O.price;
-      if (document.getElementById('sumPrice')) document.getElementById('sumPrice').textContent = O.price;
+      if (document.getElementById('priceV')) document.getElementById('priceV').textContent = (O.price || '—');
+      if (document.getElementById('sumPrice')) document.getElementById('sumPrice').textContent = (O.price || '—');
       t('courName', O.courier.name); t('courL', O.courier.letter);
       t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
       t('sumTitle', O.sum.title); t('sumType', O.sum.type);
@@ -1295,7 +1297,7 @@ window.WZDB = (function(){
   t('orderId', '#' + O.id); t('footId', O.id);
   t('statePillT', O.stateLabel); h('headEta', O.headEta);
   t('bannerTxt', O.banner); t('bannerCount', O.count); t('bannerEta', O.eta);
-  t('priceV', O.price); t('sumPrice', O.price);
+  (function(){ var v = (O.price && /[0-9٠-٩]/.test(String(O.price))) ? O.price : '—'; t('priceV', v); t('sumPrice', v); })();
   var distEl = document.getElementById('distTxt');
   if (distEl) distEl.textContent = O.distance ? 'المسافة: ' + O.distance : '';
   t('courName', O.courier.name); t('courL', O.courier.letter);
