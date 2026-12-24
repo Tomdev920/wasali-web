@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-10">
+<meta name="wasali-build" content="wz-admin-2026-12-23-11">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -840,9 +840,23 @@ window.WZDB = (function(){
   var mail = emailOf(sess);
   var meta = (sess && sess.user && sess.user.user_metadata) || {};
   var role0 = String(meta.role || meta.user_role || '').toLowerCase();
-  function bounce(){
+  // never redirect on an unproven role: show the page with the reason instead.
+  // a redirect here is what put him in an index -> admin -> index loop.
+  function bounce(why, detail){
     var g = $('#gate'); if (g) g.style.display = '';
-    location.replace('index.html?next=admin.html');
+    var root = $('#admRoot'); if (root) root.style.display = 'none';
+    var h = g && g.querySelector('h1'), pEl = g && g.querySelector('p'), a = g && g.querySelector('a');
+    if (h) h.textContent = why || 'مش مسموح';
+    if (pEl) pEl.textContent = detail || '';
+    if (a) { a.textContent = 'تسجيل خروج والرجوع للدخول'; a.setAttribute('href', '#');
+      a.addEventListener('click', function(ev){ ev.preventDefault();
+        try { if (window.WZDB && WZDB.sb) WZDB.sb.auth.signOut().then(go, go); else go(); } catch(e){ go(); }
+        function go(){
+          try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i);
+            if (k && k.indexOf('-auth-token') !== -1) localStorage.removeItem(k); } } catch(e){}
+          location.replace('index.html');
+        }
+      }); }
   }
   function show(){
     var g = $('#gate'); if (g) g.style.display = 'none';
@@ -850,18 +864,29 @@ window.WZDB = (function(){
     var who = (meta.full_name || meta.name) || 'صاحب الشغل';
     txt('#whoName', who); txt('#helloName', who.split(' ')[0]);
   }
-  if (!sess || !(sess.user || sess.access_token)) { bounce(); return; }
-  // authorization comes from the profiles row the database controls, never from user_metadata
+  if (!sess || !(sess.user || sess.access_token)) {
+    bounce('مفيش جلسة على المتصفح ده', 'سجّل دخولك الأول وبعدين ارجع للوحة. لو لسه مسجل دخول، اضغط «تسجيل خروج والرجوع للدخول» تحت.');
+    return;
+  }
   var db = window.WZDB && window.WZDB.sb;
-  if (sess.user && sess.user.id && db) {
-    // ask the database for the real role before letting anyone in (one client per page: WZDB.sb)
-    try {
-      db.from('profiles').select('role').eq('id', sess.user.id).maybeSingle()
-        .then(function(r){
-          if (r && r.data && String(r.data.role).toLowerCase() === 'admin') show(); else bounce();
-        }, function(){ bounce(); });
-    } catch(e) { bounce(); }
-  } else { bounce(); }
+  if (!db) { bounce('مكتبة قاعدة البيانات مش محمّلة', 'الصفحة محتاجة تحديث. اضغط تحديث وجرب تاني.'); return; }
+  // the role is read from the same client that holds the session, after the session hydrates
+  var settled = false;
+  function fail(why, detail){ if (settled) return; settled = true; bounce(why, detail); }
+  var guard = setTimeout(function(){ fail('قراءة الدور خدت وقت طويل', 'قاعدة البيانات مجاوبتش. جرب تحديث الصفحة.'); }, 12000);
+  db.auth.getSession().then(function(sr){
+    var s2 = sr && sr.data && sr.data.session;
+    if (!s2 || !s2.user) return fail('مفيش جلسة صالحة', 'الجلسة انتهت. سجّل دخولك تاني.');
+    return db.from('profiles').select('role').eq('id', s2.user.id).maybeSingle().then(function(q){
+      if (settled) return;
+      clearTimeout(guard); settled = true;
+      if (q && q.error) return bounce('مش قادرين نقرا الدور من قاعدة البيانات', 'الخطأ: ' + (q.error.message || 'غير معروف'));
+      var role = q && q.data ? String(q.data.role || '').toLowerCase() : '';
+      if (role === 'admin') { show(); return; }
+      bounce('الحساب ده مش صاحب الشغل',
+        'الدور المسجل في profiles: ' + (role || 'مفيش صف للحساب ده في profiles') + '. اللوحة بتفتح لحساب role = admin بس.');
+    });
+  }, function(e){ fail('مشكلة في قراءة الجلسة', (e && e.message) || 'حاول تحديث الصفحة.'); });
 
   // ---- settings (payment details the customer page reads)
   var SKEY = 'wz_settings';
