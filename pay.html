@@ -395,6 +395,11 @@ img,svg{max-width:100%}
 .frow__m{font-size:11px;color:var(--grey);margin-top:2px}
 .frow__x{width:30px;height:30px;border-radius:9px;border:1px solid #F1D9CD;background:#fff;color:#B3261E;display:grid;place-items:center;flex:0 0 auto}
 .frow__x svg{width:14px;height:14px}
+.paycash{background:#FFF7F1;border:1.5px solid #F3D9C9;border-radius:14px;padding:14px;margin-top:10px}
+.paycash__t{font-size:12.5px;font-weight:800;color:#B4561F}
+.paycash__a{font-size:15px;font-weight:800;color:var(--navy);margin-top:6px}
+.agreebtn{display:block;width:100%;height:46px;border-radius:13px;background:var(--grad);color:#fff;font-family:inherit;font-size:14px;font-weight:800;border:0;margin-top:10px}
+.rejnote{background:#FDECEC;color:#8C1D18;border-radius:12px;padding:10px 12px;font-weight:800}
 .fstate{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;color:#B26A00;background:#FFF6E5;border:1px solid #F7DFB2;border-radius:11px;padding:8px 11px;margin-top:12px}
 .fstate svg{width:13px;height:13px}
 .fhint{font-size:11px;color:var(--grey);margin-top:7px}
@@ -455,7 +460,7 @@ img,svg{max-width:100%}
   <div class="wrap topbar__in">
     <nav class="nav" id="siteNav" aria-label="التنقل الرئيسي"><a href="home.html">الرئيسية</a><a href="orders.html" class="is-on" aria-current="page">طلباتي</a><a href="track.html">تتبع الطلب</a><a href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg><span>حسابي</span></a></nav>
     <div class="topbar__actions">
-      <span class="loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span class="loc__t"><b>القناطر الخيرية</b><small>توصيل داخل المدينة</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></span>
+      <span class="loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span class="loc__t"><b data-shop="area">القناطر الخيرية</b><small data-shop="scope">توصيل داخل المدينة</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></span>
       <a class="wa-btn" href="https://wa.me/201065290347" target="_blank" rel="noopener"><span>كلمنا واتساب</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.14 6.46 2.14 11.92c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a>
       <button class="bell" type="button" data-note="مفيش إشعارات جديدة دلوقتي" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 15.6V11a6.2 6.2 0 1 0-12.4 0v4.6L4 18.2h16z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></svg><span class="bell__dot"></span></button>
       <a class="acct" href="account.html" aria-label="حسابك"><span class="acct__av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg></span><span class="acct__nm" id="acctName">حسابي</span></a>
@@ -487,6 +492,13 @@ img,svg{max-width:100%}
       </div>
       <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج.م</span>
       <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</span></p>
+      <div class="paycash" id="payCash" style="display:none">
+        <p class="paycash__t">الدفع كاش عند التسليم</p>
+        <p class="paycash__a" data-cashamt>—</p>
+        <button class="agreebtn" type="button" data-cashok>أيوه، هدفع كاش عند التسليم</button>
+      </div>
+      <p class="fstate rejnote" id="payRej" style="display:none"></p>
+      <button class="agreebtn" type="button" id="payAgree" style="display:none">موافق على السعر</button>
     </div>
 
     <p class="mtitle">اختار طريقة الدفع</p>
@@ -710,6 +722,7 @@ window.WZDB = (function(){
       status: pageStatus(o.status),
       dbStatus: o.status,
       approved: o.approved === true,
+      priceAgreedAt: o.price_agreed_at || null,
       approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
@@ -933,8 +946,31 @@ window.WZDB = (function(){
       return { ok: false, error: lastErrText };
     }
   }
-  setTimeout(function(){ try { guardSession(); } catch(e){} }, 400);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  // shop identity (area, scope, hours, whatsapp) comes from settings; an empty value hides the element
+  async function applyShopSettings(){
+    try {
+      var st = await settings(); if (!st) return;
+      var MAP = { area: st.service_area, scope: st.delivery_scope, hours: st.working_hours, whatsapp: st.whatsapp_number };
+      Object.keys(MAP).forEach(function(k){
+        var v = MAP[k]; if (v == null) return;
+        v = String(v).trim();
+        var els = document.querySelectorAll('[data-shop="' + k + '"]');
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (!v) { el.style.display = 'none'; continue; }
+          el.style.display = '';
+          if (el.tagName === 'A') {
+            var digits = v.replace(/[^0-9]/g, '');
+            el.setAttribute('href', k === 'whatsapp' ? ('https://wa.me/' + digits) : el.getAttribute('href'));
+            if (el.textContent.trim()) el.textContent = el.textContent;
+          } else { el.textContent = v; }
+        }
+      });
+    } catch(e) {}
+  }
+  setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
+  setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1064,33 +1100,108 @@ window.WZDB = (function(){
     if (st === 'rejected') return 'التحويل اترفض — ارفع صورة تانية.';
     return 'الطلب ده مش مستني دفع دلوقتي.';
   }
+  function agreed(){ return !!(order && (order.priceAgreedAt || (order.raw && order.raw.price_agreed_at))); }
+  // seven explicit states, each with its own copy and its own controls. never a blank page.
+  function isCash(){ return !!order && (((order.raw && order.raw.payment_method) || order.method || 'cash') === 'cash'); }
+  function payState(){
+    var st = order ? order.dbStatus : '';
+    var hasPrice = priceNum() !== null;
+    // a cash order is never a transfer: it gets its own state with one obvious action
+    if (isCash() && (st === 'pending_price' || st === 'awaiting_payment' || st === 'pending_payment')) return 'cash';
+    if (st === 'pending_price') return 'no_price';
+    if ((st === 'awaiting_payment' || st === 'pending_payment')) {
+      if (!hasPrice) return 'no_price';
+      return agreed() ? 'pay' : 'agree';
+    }
+    if (st === 'rejected') return 'rejected';
+    if (st === 'pending_transfer') return 'waiting';
+    if (st === 'cancelled') return 'cancelled';
+    if (!st) return 'loading';
+    return 'done';
+  }
+  var STATE_TXT = {
+    no_price: 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.',
+    agree: 'السعر جاهز. وافق عليه الأول عشان تدفع.',
+    waiting: 'التحويل بتاعك مستني تأكيد صاحب الشغل — مش محتاج تدفع تاني.',
+    rejected: 'التحويل اترفض — ارفع صورة تانية.',
+    done: 'الطلب متأكد خلاص، الدفع خلص.',
+    cancelled: 'الطلب ملغي — مفيش دفع.',
+    loading: 'بنقرا الطلب…',
+    cash: ''
+  };
+  function show(sel, on){ var e = document.querySelector(sel); if (e) e.style.display = on ? '' : 'none'; }
   function gate(){
+    var stt = payState();
+    var formOn = (stt === 'pay' || stt === 'rejected');
     var g = document.getElementById('payGate');
-    var off = noPrice() || !payable();
-    if (g) g.style.display = off ? '' : 'none';
-    var ban = document.getElementById('payBanner');
-    if (ban) ban.style.display = off ? 'none' : '';
+    if (g) g.style.display = formOn ? 'none' : '';
     var gateTxt = document.getElementById('payGateTxt');
-    if (gateTxt && order) gateTxt.textContent = !payable()
-      ? notPayableText()
-      : (order.dbStatus === 'pending_price'
-          ? 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.'
-          : 'الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.');
-    ['.mtabs', '.pgrid', '#payAmount', '#copyAmt'].forEach(function(sel){
-      var e2 = document.querySelector(sel);
-      if (e2) e2.style.display = off ? 'none' : '';
-    });
-    ['#drop', '#dropBtn', '#sendBtn', '#copyAmt', '#cashLink'].forEach(function(sel){
+    if (gateTxt) gateTxt.textContent = STATE_TXT[stt] || STATE_TXT.done;
+    var ban = document.getElementById('payBanner');
+    if (ban) ban.style.display = (stt === 'pay' || stt === 'agree' || stt === 'rejected') ? '' : 'none';
+    show('.mtabs', formOn); show('.pgrid', formOn);
+    show('#cashLink', stt === 'pay');
+    var ag = document.getElementById('payAgree');
+    if (ag) ag.style.display = stt === 'agree' ? '' : 'none';
+    var csh = document.getElementById('payCash');
+    if (csh) {
+      csh.style.display = stt === 'cash' ? '' : 'none';
+      if (stt === 'cash') {
+        var amt = priceNum();
+        csh.querySelector('[data-cashamt]').textContent = amt !== null ? ('هتدفع ' + fmt(amt) + ' ج.م كاش للمندوب عند التسليم') : 'صاحب الشغل لسه بيحدد سعر التوصيل';
+        var cb2 = csh.querySelector('[data-cashok]');
+        if (cb2) cb2.disabled = amt === null;
+      }
+    }
+    var rj = document.getElementById('payRej');
+    if (rj) {
+      rj.style.display = stt === 'rejected' ? '' : 'none';
+      if (stt === 'rejected') {
+        var why = String((order && order.raw && order.raw.rejection_reason) || '').trim();
+        rj.textContent = 'الطلب مرفوض — ' + (why || 'من غير سبب مسجل');
+      }
+    }
+    ['#drop', '#dropBtn', '#sendBtn', '#copyAmt'].forEach(function(sel){
       var e = document.querySelector(sel);
       if (!e) return;
-      if (off) { e.setAttribute('disabled', 'disabled'); e.style.opacity = '.45'; e.style.pointerEvents = 'none'; }
+      if (!formOn) { e.setAttribute('disabled', 'disabled'); e.style.opacity = '.45'; e.style.pointerEvents = 'none'; }
       else {
         e.style.opacity = ''; e.style.pointerEvents = '';
-        // the send button follows the file, not the price
         if (sel === '#sendBtn') { e.disabled = !shot; } else { e.removeAttribute('disabled'); }
       }
     });
   }
+  // agreeing from this page: call the RPC, then re-render into the payment form
+  var cashOk = document.querySelector('#payCash [data-cashok]');
+  if (cashOk) cashOk.addEventListener('click', function(){
+    if (!order || !window.WZDB) return;
+    cashOk.disabled = true;
+    WZDB.confirmPrice(order.uuid || order.id).then(function(res){
+      cashOk.disabled = false;
+      if (!res || !res.ok) { toast((res && res.error) || 'مقدرناش نسجل الطلب، جرب تاني'); return; }
+      toast('تمام، هتدفع كاش للمندوب عند التسليم');
+      setTimeout(function(){ location.href = 'track.html?id=' + encodeURIComponent(order.orderNo || ''); }, 800);
+    });
+  });
+  var agBtn = document.getElementById('payAgree');
+  if (agBtn) agBtn.addEventListener('click', function(){
+    if (!order || !window.WZDB) return;
+    agBtn.disabled = true;
+    WZDB.confirmPrice(order.uuid || order.id).then(function(res){
+      agBtn.disabled = false;
+      if (!res || !res.ok) { toast((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return; }
+      var stt2 = (res.data && res.data.status) || '';
+      if (stt2 && stt2 !== 'awaiting_payment' && stt2 !== 'pending_payment' && stt2 !== 'rejected') {
+        toast('تم تأكيد السعر — الدفع خلص');
+        setTimeout(function(){ location.href = 'track.html?id=' + encodeURIComponent(order.orderNo || ''); }, 800);
+        return;
+      }
+      order.priceAgreedAt = new Date().toISOString();
+      if (order.raw) order.raw.price_agreed_at = order.priceAgreedAt;
+      toast('تم تسجيل موافقتك على السعر');
+      paintOrder(); paintMethod(); gate();
+    });
+  });
   if (order) {
     txt('#payPrice', fmt(order.price));
     txt('#payAmount', fmt(order.price));
