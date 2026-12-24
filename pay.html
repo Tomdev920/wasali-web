@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="wasali-build" content="wz-pay-2026-12-23-22">
+<meta name="wasali-build" content="wz-pay-2026-12-24-01">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -490,14 +490,17 @@ img,svg{max-width:100%}
       <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>طلب رقم <b id="payChip">…</b> • <span id="payChipPlace">بنقرا الطلب…</span></span>
     </div>
 
-    <div class="pban" id="payBanner">
+    <div class="pban" id="payBanner" style="display:none">
       <span class="pban__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg></span>
       <div>
-        <p class="pban__t">الطلب اتوافق عليه</p>
-        <p class="pban__m">تمام، طلبك جاهز للدفع دلوقتي</p>
+        <p class="pban__t" id="payBanT">الطلب اتوافق عليه</p>
+        <p class="pban__m" id="payBanM">تمام، طلبك جاهز للدفع دلوقتي</p>
       </div>
       <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج.م</span>
-      <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">الطلب لسه من غير سعر، استنى صاحب الشغل يحدده قبل ما تدفع.</span></p>
+    </div>
+
+    <div class="pstate" id="payState">
+      <p class="fstate" id="payGate" style="display:none"><span id="payGateTxt">بنقرا الطلب…</span></p>
       <div class="payroute" id="payRoute" style="display:none">
         <button class="routeb" type="button" data-route="online">ادفع أونلاين</button>
         <button class="routeb" type="button" data-route="cash">ادفع كاش</button>
@@ -509,16 +512,17 @@ img,svg{max-width:100%}
       </div>
       <p class="fstate rejnote" id="payRej" style="display:none"></p>
       <button class="agreebtn" type="button" id="payAgree" style="display:none">موافق على السعر</button>
+      <a class="cashlink" id="payTrack" href="track.html" style="display:none">روح لتتبع الطلب</a>
     </div>
 
     <p class="mtitle">اختار طريقة الدفع</p>
-    <div class="mtabs">
+    <div class="mtabs" style="display:none">
       <button class="mtab is-on" type="button" data-m="etisalat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.6" width="12" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg>اتصالات كاش</button>
       <button class="mtab" type="button" data-m="instapay">انستاباي</button>
       <button class="mtab" type="button" data-m="vodafone">فودافون كاش</button>
     </div>
 
-    <div class="pgrid">
+    <div class="pgrid" style="display:none">
       <section class="pcard">
         <h2 class="pcard__h">حوّل على الرقم ده</h2>
         <p class="num__l" id="walletName">محفظة اتصالات كاش - باسم وصلي</p>
@@ -564,6 +568,7 @@ img,svg{max-width:100%}
 
     </div>
 
+    <div id="payTransfer" style="display:none">
     <p class="pnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>المندوب هيتحرك بعد تأكيد التحويل - مش هيبدأ غير كده</p>
     <div class="sender">
       <label for="senderPhone">الرقم اللي حوّلت منه</label>
@@ -571,7 +576,8 @@ img,svg{max-width:100%}
     </div>
     <div class="psend"><button type="button" id="sendBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 3.6 10.6l6.2 2.4 2.4 6.2L20 4z"/></svg>بعث التحويل</button></div>
     <p class="psend__why" id="whyTxt">ارفع سكرين شوت التحويل الأول عشان تقدر تبعت</p>
-    <a class="cashlink" href="#" id="cashLink">ادفع كاش عند التسليم بدل كده</a>
+    </div>
+    <a class="cashlink" href="#" id="cashLink" style="display:none">ادفع كاش عند التسليم بدل كده</a>
 
   </div>
 </main>
@@ -636,7 +642,7 @@ window.WZDB = (function(){
   var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
   var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
   var sb = null;
-  function make(){ try { if (window.supabase && supabase.createClient) { sb = supabase.createClient(URL, KEY); } } catch(e) {} return sb; }
+  function make(){ try { if (sb) return sb; if (window.supabase && supabase.createClient) { sb = supabase.createClient(URL, KEY); } } catch(e) {} return sb; }
   make();
   // The SDK can arrive late or from a flaky host: wait for it and fall back to a second host
   // instead of leaving every read returning null for the life of the page.
@@ -1070,7 +1076,7 @@ window.WZDB = (function(){
     try {
       var bd = document.createElement('div');
       bd.style.cssText = 'position:fixed;bottom:6px;left:6px;z-index:99999;background:#111;color:#7CFC00;font:11px monospace;padding:4px 7px;border-radius:6px';
-      bd.textContent = 'BUILD wz-pay-2026-12-23-22';
+      bd.textContent = 'BUILD wz-pay-2026-12-24-01';
       document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(bd); });
       if (document.body) document.body.appendChild(bd);
     } catch(e) {}
@@ -1097,7 +1103,9 @@ window.WZDB = (function(){
       var hit = list.filter(function(o){
         return String(o.orderNo || '').toLowerCase().indexOf(want) !== -1 || o.id === id || o.uuid === id;
       })[0];
-      order = hit; READ_DONE = true;
+      READ_DONE = true;
+      if (!hit) { showMissing(); return; }
+      order = hit;
       method = (hit.method === 'instapay' || hit.method === 'vodafone' || hit.method === 'etisalat') ? hit.method : 'etisalat';
       paintOrder(); paintMethod(); gate();
       var st = await WZDB.settings();
@@ -1116,6 +1124,13 @@ window.WZDB = (function(){
     txt('#payAmount', fmt(priceNum()));
     txt('#payChip', '#' + String(order.orderNo || order.id).replace(/^#?WS-/, ''));
     txt('#payChipPlace', order.from || '');
+    var tr = document.getElementById('payTrack');
+    if (tr) {
+      var b = '';
+      var m = document.querySelector('meta[name="wasali-build"]');
+      if (m) b = m.getAttribute('content') || '';
+      tr.setAttribute('href', 'track.html?id=' + encodeURIComponent(order.orderNo || order.id) + (b ? '&v=' + encodeURIComponent(b) : ''));
+    }
   }
   function showMissing(){
     var miss = document.getElementById('payMissing');
@@ -1200,22 +1215,26 @@ window.WZDB = (function(){
   function isCash(){ return !!order && (((order.raw && order.raw.payment_method) || order.method || 'cash') === 'cash'); }
   var route = null;   // 'online' | 'cash'; defaults from the order's own method
   function routeNow(){ if (route) return route; return isCash() ? 'cash' : 'online'; }
+  // the states where the money is already behind us: nothing left to do on this page
+  var PAID_STATES = ['confirmed', 'preparing', 'picked_up', 'on_the_way', 'arrived', 'delivered'];
   function payState(){
-    var st = order ? order.dbStatus : '';
+    if (!order) return 'loading';
+    var st = order.dbStatus || '';
     var hasPrice = priceNum() !== null;
+    if (st === 'cancelled') return 'cancelled';
+    if (st === 'pending_transfer') return 'waiting';
+    if (PAID_STATES.indexOf(st) !== -1) return 'done';
     // a cash order is never a transfer: it gets its own state with one obvious action
     if (routeNow() === 'cash' && SET.cash !== false &&
         (st === 'pending_price' || st === 'awaiting_payment' || st === 'pending_payment')) return 'cash';
     if (st === 'pending_price') return 'no_price';
-    if ((st === 'awaiting_payment' || st === 'pending_payment')) {
+    if (st === 'awaiting_payment' || st === 'pending_payment') {
       if (!hasPrice) return 'no_price';
       return agreed() ? 'pay' : 'agree';
     }
     if (st === 'rejected') return 'rejected';
-    if (st === 'pending_transfer') return 'waiting';
-    if (st === 'cancelled') return 'cancelled';
-    if (!st) return 'loading';
-    return 'done';
+    // a status the page does not know is said out loud; it never renders as a blank page
+    return 'unknown';
   }
   var STATE_TXT = {
     no_price: 'صاحب الشغل لسه بيحدد سعر التوصيل — الصفحة هتتحدث لوحدها أول ما يوصل.',
@@ -1225,13 +1244,17 @@ window.WZDB = (function(){
     done: 'الطلب متأكد خلاص، الدفع خلص.',
     cancelled: 'الطلب ملغي — مفيش دفع.',
     loading: 'بنقرا الطلب…',
+    pay: 'حوّل المبلغ على الرقم ده وارفع صورة التحويل.',
+    unknown: 'الطلب ده مش مستني دفع دلوقتي — راجع حالته في تتبع الطلب.',
     cash: ''
   };
   function show(sel, on){ var e = document.querySelector(sel); if (e) e.style.display = on ? '' : 'none'; }
   function gate(){
     var stt = payState();
-    var chooserOn = (stt === 'pay' || stt === 'cash' || stt === 'rejected');
-    var formOn = (stt === 'pay' || stt === 'rejected');
+    var transferOn = (stt === 'pay' || stt === 'rejected');           // wallet number, upload, send
+    var chooserOn = (transferOn || stt === 'cash');                   // the two route buttons
+    var bannerOn = (transferOn || stt === 'agree' || stt === 'cash');  // the price header
+    var formOn = transferOn;
     var ch = document.getElementById('payRoute');
     if (ch) {
       ch.style.display = chooserOn ? '' : 'none';
@@ -1242,22 +1265,27 @@ window.WZDB = (function(){
       if (onl) onl.className = 'routeb' + (rn === 'online' ? ' is-on' : '');
       if (csh2) csh2.className = 'routeb' + (rn === 'cash' ? ' is-on' : '');
     }
-    if (stt === 'cash') formOn = false;
-    var g = document.getElementById('payGate');
-    if (g) g.style.display = formOn ? 'none' : '';
-    var gateTxt = document.getElementById('payGateTxt');
-    if (gateTxt) gateTxt.textContent = STATE_TXT[stt] || STATE_TXT.done;
     var ban = document.getElementById('payBanner');
-    if (ban) ban.style.display = (stt === 'pay' || stt === 'agree' || stt === 'rejected') ? '' : 'none';
-    show('.mtabs', formOn); show('.pgrid', formOn);
-    show('#cashLink', stt === 'pay');
-    // the agree action stays available the whole time the order is unpaid, so a return visit
-    // always has a way forward; it disappears only once the payment is in
+    if (ban) ban.style.display = bannerOn ? '' : 'none';
+    txt('#payBanT', stt === 'agree' ? 'السعر جاهز' : 'الطلب اتوافق عليه');
+    txt('#payBanM', stt === 'agree' ? 'راجع السعر ووافق عليه عشان تدفع' : 'تمام، طلبك جاهز للدفع دلوقتي');
+    // the state sentence lives outside the banner, so it is never hidden with it
+    var g = document.getElementById('payGate');
+    if (g) g.style.display = (formOn || stt === 'cash') ? 'none' : '';
+    var gateTxt = document.getElementById('payGateTxt');
+    var line = Object.prototype.hasOwnProperty.call(STATE_TXT, stt) ? STATE_TXT[stt] : STATE_TXT.unknown;
+    if (stt === 'done' && isCash() && priceNum() !== null) {
+      line = 'الطلب متأكد — هتدفع ' + fmt(priceNum()) + ' ج.م كاش للمندوب عند التسليم.';
+    }
+    if (gateTxt) gateTxt.textContent = line;
+    show('.mtitle', formOn); show('.mtabs', formOn); show('.pgrid', formOn); show('#payTransfer', formOn);
+    show('#payTrack', (stt === 'no_price' || stt === 'waiting' || stt === 'done' || stt === 'cancelled' || stt === 'unknown'));
+    show('#cashLink', (stt === 'pay' || stt === 'agree' || stt === 'rejected') && SET.cash !== false);
     var ag = document.getElementById('payAgree');
     if (ag) {
-      var unpaid = (stt === 'agree' || stt === 'pay');
-      ag.style.display = unpaid ? '' : 'none';
-      ag.textContent = (stt === 'pay') ? 'موافق على السعر' : 'موافق على السعر — كمّل الدفع';
+      // the one action while the price is not agreed yet; once agreed the form itself is the way forward
+      ag.style.display = (stt === 'agree') ? '' : 'none';
+      ag.textContent = 'موافق على السعر';
     }
     var csh = document.getElementById('payCash');
     if (csh) {
@@ -1339,6 +1367,8 @@ window.WZDB = (function(){
   } else {
     txt('#payPrice', ''); txt('#payAmount', '');
   }
+  // paint the loading state at once: the demo markup must never be what he sees first
+  gate();
 
   // ---- methods
   function paintMethod(){
