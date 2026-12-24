@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="wasali-build" content="wz-track-2026-12-24-07">
+<meta name="wasali-build" content="wz-track-2026-12-24-08">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -857,7 +857,7 @@ window.WZDB = (function(){
       approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
-      when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
+      when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' }) : '',
       createdAt: o.created_at ? new Date(o.created_at).getTime() : 0,
       screenshot: o.payment_ref || null,
       raw: o
@@ -1260,7 +1260,17 @@ window.WZDB = (function(){
       t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
       // no invented times or courier: the rail shows the states, the times stay empty until real events exist
       var raw = o.raw || {};
-      var ARt = function(ts){ if (!ts) return ''; try { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch(e){ return ''; } };
+      // every time on this page is Cairo local time, 12-hour, read from the row itself:
+      // the device's own zone is never trusted (a phone abroad, or a server render, would print another hour)
+      var CAIRO = 'Africa/Cairo';
+      var ARt = function(ts){
+        if (!ts) return '';
+        try {
+          var d = new Date(ts);
+          if (!isFinite(d.getTime())) return '';
+          return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: CAIRO });
+        } catch(e) { return ''; }
+      };
       // the rail has four nodes and the status maps to them explicitly; no array lookup that can slip by one
       var STEP_OF = { pending_price: 0, awaiting_payment: 0, pending_transfer: 0, confirmed: 0,
                       preparing: 1, picked_up: 1, on_the_way: 2, arrived: 3, delivered: 3,
@@ -1436,7 +1446,7 @@ window.WZDB = (function(){
       if (courierAt) {
         var age = Math.round((Date.now() - courierAt) / 1000);
         var clock = '';
-        try { clock = new Date(courierAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch(e) { clock = ''; }
+        try { clock = new Date(courierAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' }); } catch(e) { clock = ''; }
         if (age >= 120) { bad = true; msg = 'موقع المندوب مش بيتحدث — آخر تحديث من ' + ago(age); }
         else if (speed != null && speed < 0.4 && age >= 25) { msg = 'المندوب واقف دلوقتي · آخر تحديث ' + (clock || ago(age)); }
         else { msg = 'آخر تحديث ' + (clock || ago(age)) + (age >= 40 ? ' (من ' + ago(age) + ')' : ''); }
