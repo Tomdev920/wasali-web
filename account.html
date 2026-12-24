@@ -603,6 +603,8 @@ a.arow:hover{background:#FFF7F2}
     mode = kind;
     mdlErr.className = 'mdl__err'; mdlErr.textContent = '';
     mdlRow.style.display = 'flex';
+    var sb = document.getElementById('mdlSave');
+    if(sb) sb.textContent = (kind === 'out') ? 'سجّل الخروج' : 'حفظ';
     if(kind === 'edit'){
       mdlT.textContent = 'تعديل البيانات';
       mdlB.innerHTML = '<label for="fName">الاسم</label><input id="fName" type="text" value="' + (fullName || '') + '" placeholder="اكتب اسمك">' +
