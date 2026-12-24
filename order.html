@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-order-2026-12-23-o18">
+<meta name="wasali-build" content="wz-order-2026-12-23-o19">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلب جديد</title>
 <style>
@@ -694,6 +694,35 @@ window.WZDB = (function(){
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
+  // raw Postgres text never reaches the customer: map it, and keep the real one in the console
+  function dbErrorText(msg){
+    var m = String(msg || '');
+    if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
+    if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    return 'حصلت مشكلة، جرب تاني';
+  }
+  var lastErrText = '';
+  function lastErrorText(){ return lastErrText; }
+  // a token for a deleted account is still "valid": check the profiles row really exists
+  var guardDone = false;
+  async function guardSession(){
+    if (guardDone) return true;
+    guardDone = true;
+    try {
+      var c = sb || await ready; if (!c) return true;
+      var s = await c.auth.getSession();
+      var u = s && s.data && s.data.session && s.data.session.user;
+      if (!u) return true;
+      var p = await c.from('profiles').select('id').eq('id', u.id).maybeSingle();
+      if (!p || p.error || p.data) return true;      // an error is not proof the row is gone
+      try { await c.auth.signOut(); } catch(e){}
+      try { localStorage.removeItem('wz_session'); } catch(e){}
+      var here = (location.pathname.split('/').pop() || 'index.html');
+      if (here !== 'index.html' && here !== '') location.replace('index.html?stale=1');
+      return false;
+    } catch(e){ return true; }
+  }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -779,7 +808,12 @@ window.WZDB = (function(){
     }
     lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    if (r.error) {
+      console.error('[db] createOrder', r.error);
+      lastErr = r.error.message || 'insert failed';
+      lastErrText = dbErrorText(lastErr);
+      return null;
+    }
     return mapOrder(r.data);
   }
 
@@ -927,7 +961,8 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  setTimeout(function(){ try { guardSession(); } catch(e){} }, 400);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1115,8 +1150,8 @@ window.WZDB = (function(){
                            phone: phone, notes: note,
                            lat: la ? la.value : '', lng: lo ? lo.value : '' }).then(function(row){
           if (!row) {
-            var why = (window.WZDB && WZDB.lastError && WZDB.lastError()) || '';
-            say('مقدرناش نسجل الطلب' + (why ? ' — ' + why : '') + '. جرب تاني.', false);
+            var why = (window.WZDB && WZDB.lastErrorText && WZDB.lastErrorText()) || 'حصلت مشكلة، جرب تاني';
+            say('مقدرناش نسجل الطلب — ' + why, false);
             return;
           }
           say('تم استلام طلبك رقم ' + row.orderNo + ' — صاحب الشغل هيحدد سعر التوصيل ويبعتهولك', true);
