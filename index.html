@@ -6,6 +6,7 @@
   var d=document.documentElement;
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){return;}
   if(window.localStorage&&localStorage.getItem('wz-intro-v1')==='1'){return;}
+  try{ localStorage.setItem('wz-intro-v1','1'); }catch(e){}   /* marked at the start, so a redirect or a reload cannot replay it */
   d.className=(d.className?d.className+' ':'')+'wz-intro-on';
 }catch(e){}})();</script>
 
@@ -984,7 +985,6 @@ window.addEventListener('resize', fit);
   function finish(){
     if(done){return;}
     done=true; clearTimeout(timer);
-    try{ localStorage.setItem('wz-intro-v1','1'); }catch(e){}
     el.className='wz-intro wz-intro--out';
     setTimeout(function(){
       if(el.parentNode){ el.parentNode.removeChild(el); }
