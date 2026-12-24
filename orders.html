@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-17">
+<meta name="wasali-build" content="wz-orders-2026-12-23-18">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -898,7 +898,17 @@ window.WZDB = (function(){
     for (var i = 0; i < 20; i++) {
       var l = null;
       try { l = await WZDB.orders(); } catch(e) { l = null; }
-      if (l) { DBREAD = true; DBLIST = l; paintAll(); return; }
+      if (l) {
+        DBREAD = true; DBLIST = l;
+        // a paint error must never leave the page looking empty: show it, then paint what we can
+        try { paintAll(); }
+        catch(err) {
+          var box = document.getElementById('noLive');
+          if (box) { box.hidden = false; box.textContent = 'خطأ في العرض: ' + (err && err.message ? err.message : err) + ' — الصفوف: ' + l.length; }
+          try { paintLive(); } catch(e2) {}
+        }
+        return;
+      }
       await new Promise(function(r){ setTimeout(r, 700); });
     }
     DBREAD = true; DBLIST = []; paintAll();
