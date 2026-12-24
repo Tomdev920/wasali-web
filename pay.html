@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-pay-2026-12-23-6">
+<meta name="wasali-build" content="wz-pay-2026-12-23-7">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -133,6 +133,8 @@ h1,h2,h3,p{margin:0}
 .step.is-now .step__dot svg{width:28px;height:28px}
 .step.is-now .step__label{font-weight:800;font-size:13px}
 
+.track__card[hidden]{display:none}
+.step.is-done .step__dot{background:#fff;border-color:#fff;color:var(--orange-deep);opacity:.72}
 .track__side{display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding-inline-start:24px}
 .track-btn{
   display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 10px 0 18px;border-radius:999px;
@@ -453,7 +455,12 @@ h1,h2,h3,p{margin:0}
 </header>
 
 <main>
-  <div class="wrap pay">
+  <div class="wrap" id="payMissing" hidden style="padding:48px 20px;text-align:center">
+    <h2 style="font-size:20px;font-weight:800;color:var(--navy);margin-bottom:8px">الطلب مش موجود</h2>
+    <p style="font-size:13.5px;color:var(--grey);font-weight:700;line-height:1.8">مفيش طلب بالرقم ده في حسابك، فمفيش حاجة تدفعها.</p>
+    <a href="orders.html" style="display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:14px">روح لطلباتي</a>
+  </div>
+  <div class="wrap pay" id="payBody">
     <div class="pay__head">
       <a class="pay__back" href="orders.html" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
       <div>
@@ -469,7 +476,7 @@ h1,h2,h3,p{margin:0}
         <p class="pban__t">الطلب اتوافق عليه</p>
         <p class="pban__m">تمام، طلبك جاهز للدفع دلوقتي</p>
       </div>
-      <span class="pban__p">سعر التوصيل <b id="payPrice">٣٥</b> ج</span>
+      <span class="pban__p">سعر التوصيل <b id="payPrice">—</b> ج</span>
     </div>
 
     <p class="mtitle">اختار طريقة الدفع</p>
@@ -486,14 +493,14 @@ h1,h2,h3,p{margin:0}
         <div id="numCard">
           <div class="num">
             <p class="num__l">رقم المحفظة</p>
-            <p class="num__v" id="numV">01112345678</p>
+            <p class="num__v" id="numV">—</p>
             <button class="num__b" type="button" id="copyNum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2.4"/><path d="M15.6 5.4H6.8a2 2 0 0 0-2 2v8.8"/></svg>نسخ الرقم</button>
           </div>
         </div>
         <p class="fstate" id="numMissing" style="display:none">رقم المحفظة ده مش متاح دلوقتي، اختار طريقة تانية</p>
         <div class="amt">
           <span class="amt__l">المبلغ اللي هتحوّله</span>
-          <span class="amt__v"><span id="payAmount">٣٥</span> جنيه</span>
+          <span class="amt__v"><span id="payAmount">—</span> جنيه</span>
           <button class="num__b" type="button" id="copyAmt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2.4"/><path d="M15.6 5.4H6.8a2 2 0 0 0-2 2v8.8"/></svg>نسخ</button>
         </div>
         <div class="steps">
@@ -587,6 +594,8 @@ window.WZDB = (function(){
   var sb = null;
   try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
   var cache = { user: null, role: 'customer' };
+  var lastErr = '';
+  function lastError(){ return lastErr; }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -659,8 +668,12 @@ window.WZDB = (function(){
       payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
       status: 'pending_price'
     };
+    if (o.lat != null && o.lng != null && o.lat !== '' && o.lng !== '') {
+      row.pickup_lat = Number(o.lat); row.pickup_lng = Number(o.lng);
+    }
+    lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) return null;
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
     return mapOrder(r.data);
   }
 
@@ -671,8 +684,9 @@ window.WZDB = (function(){
       var hit = list.filter(function(x){ return x.id === idOrUuid || x.orderNo === idOrUuid; })[0];
       if (!hit) return null; uuid = hit.uuid;
     }
+    lastErr = '';
     var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
-    if (r.error) return null;
+    if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
     return mapOrder(r.data);
   }
   function setStatus(id, s, extra){ return update(id, Object.assign({ status: dbStatus(s) }, extra || {})); }
@@ -692,19 +706,51 @@ window.WZDB = (function(){
   async function couriers(){
     if (!sb) return null;
     try {
-      var r = await sb.from('couriers').select('profile_id, vehicle, active, profiles(full_name, phone, avatar_url)').eq('active', true).limit(40);
+      var r = await sb.from('couriers').select('profile_id, vehicle, active').eq('active', true).limit(40);
       if (r.error) return null;
       var rows = r.data || [];
-      var av = await sb.from('courier_availability').select('profile_id, is_available, is_online');
+      // names live on profiles: read them in a second query so a missing or ambiguous
+      // relationship can never blank out a name
+      var ids = rows.map(function(c){ return c.profile_id; }).filter(Boolean);
+      var people = {};
+      if (ids.length) {
+        try {
+          var pr = await sb.from('profiles').select('id, full_name, phone').in('id', ids);
+          (pr && pr.data || []).forEach(function(p){ people[p.id] = p; });
+        } catch(e) {}
+      }
       var map = {};
-      (av.data || []).forEach(function(a){ map[a.profile_id] = a; });
+      try {
+        var av = await sb.from('courier_availability').select('profile_id, is_available, is_online');
+        (av && av.data || []).forEach(function(a){ map[a.profile_id] = a; });
+      } catch(e) {}
       return rows.map(function(c){
-        var p = c.profiles || {};
-        return { id: c.profile_id, name: p.full_name || 'مندوب', phone: p.phone || '',
+        var p = people[c.profile_id] || {};
+        return { id: c.profile_id, name: p.full_name || 'مندوب من غير اسم', phone: p.phone || '',
                  vehicle: c.vehicle || '', available: !!(map[c.profile_id] && map[c.profile_id].is_available) };
       });
     } catch(e){ return null; }
   }
+  async function customers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('profiles').select('id, full_name, phone, created_at').eq('role', 'customer').order('created_at', { ascending: false }).limit(60);
+      if (r.error) return null;
+      return (r.data || []).map(function(p){ return { id: p.id, name: p.full_name || 'من غير اسم', phone: p.phone || '' }; });
+    } catch(e){ return null; }
+  }
+
+  // privileged account creation: a Postgres function that checks the caller is an admin
+  async function createAccount(payload){
+    if (!sb) return { ok: false, error: 'no client' };
+    lastErr = '';
+    try {
+      var r = await sb.rpc('admin_create_account', payload);
+      if (r.error) { lastErr = r.error.message || 'rpc failed'; return { ok: false, code: r.error.code || '', error: lastErr }; }
+      return { ok: true, data: r.data };
+    } catch(e) { lastErr = (e && e.message) || 'rpc failed'; return { ok: false, error: lastErr }; }
+  }
+
   async function favorites(){
     if (!sb) return null;
     var u = await me(); if (!u) return null;
@@ -725,7 +771,7 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -764,13 +810,16 @@ window.WZDB = (function(){
     txt('#payChipPlace', order.from || '');
   }
   if (!order) {
-    order = { id: id, type: 'deliver', title: 'شنطة ملابس', customer: 'أحمد الشريف', phone: '01001234567',
-              from: 'مدينة نصر، عباس العقاد', to: 'المعادي، شارع ٩', method: 'wallet', price: 35,
-              status: 'pending_payment', when: 'النهاردة ١:٢٠ م' };
+    // no demo order: without a real row there is nothing to pay for
+    var miss = document.getElementById('payMissing');
+    if (miss) miss.hidden = false;
+    var main = document.getElementById('payBody');
+    if (main) main.style.display = 'none';
+    return;
   }
   var SKEY = 'wz_settings';
   function readSettings(){
-    var d = { holder: 'وصلي', etisalat: '01112345678', vodafone: '01012345678', instapay: 'wasali@instapay' };
+    var d = { holder: '', etisalat: '', vodafone: '', instapay: '' };
     try { var s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) return Object.assign(d, s); } catch(e){}
     return d;
   }
@@ -968,7 +1017,7 @@ window.WZDB = (function(){
       nav.appendChild(dash);
     }
   } else if (role === 'courier' || role === 'driver') {
-    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="index.html">حسابي</a>';
+    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="account.html">حسابي</a>';
   } else if (!who.email) {
     // signed out: حسابي leads to the login page
     var acc = nav.querySelector('a[href="account.html"]');
