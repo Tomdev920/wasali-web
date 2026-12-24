@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-order-2026-12-23-o13">
+<meta name="wasali-build" content="wz-order-2026-12-23-o14">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلب جديد</title>
 <style>
@@ -599,7 +599,7 @@ h1,h2,h3,p{margin:0}
   </div>
 </main>
 
-<script>/* وصلي — one order state object shared by order.html, orders.html, pay.html, track.html and admin.html */
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script>/* وصلي — one order state object shared by order.html, orders.html, pay.html, track.html and admin.html */
 window.WZ = (function(){
   var KEY = 'wz_orders_v1';
   var LABEL = {
@@ -637,6 +637,172 @@ window.WZ = (function(){
   function next(id){ var o=get(id); if(!o) return 'orders.html'; return o.status==='pending_payment' ? ('pay.html?id='+o.id) : 'orders.html'; }
   return {KEY:KEY, LABEL:LABEL, TONE:TONE, all:all, get:get, create:create, patch:patch, setStatus:setStatus, next:next,
           label:function(s){ return LABEL[s]||LABEL.draft; }, tone:function(s){ return TONE[s]||'grey'; }};
+})();
+</script><script>/* وصلي — one data layer. Supabase when there is a session, localStorage as the offline fallback. */
+window.WZDB = (function(){
+  var URL = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
+  var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
+  var sb = null;
+  try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
+  var cache = { user: null, role: 'customer' };
+  var lastErr = '';
+  function lastError(){ return lastErr; }
+  // DB status <-> page status
+  var TO_DB = { pending_payment: 'awaiting_payment' };
+  var TO_PAGE = { awaiting_payment: 'pending_payment' };
+  function pageStatus(s){ return TO_PAGE[s] || s; }
+  function dbStatus(s){ return TO_DB[s] || s; }
+
+  async function session(){
+    if (!sb) return null;
+    try { var r = await sb.auth.getSession(); var s = r && r.data && r.data.session; return s || null; } catch(e){ return null; }
+  }
+  async function me(){
+    var s = await session();
+    if (!s || !s.user) return null;
+    cache.user = s.user;
+    var role = ((s.user.user_metadata && (s.user.user_metadata.role || s.user.user_metadata.user_role)) || '').toLowerCase();
+    if (!role) {
+      try {
+        var p = await sb.from('profiles').select('role,full_name,phone').eq('id', s.user.id).maybeSingle();
+        if (p && p.data) { role = (p.data.role || '').toLowerCase(); cache.profile = p.data; }
+      } catch(e) {}
+    }
+    cache.role = role || 'customer';
+    return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
+  }
+
+  function mapOrder(o){
+    return {
+      id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
+      uuid: o.id,
+      orderNo: o.order_no,
+      type: o.kind,
+      title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
+      from: o.pickup_address,
+      to: o.dropoff_address,
+      customer: o.customer_name,
+      phone: o.customer_phone,
+      method: o.payment_method || 'cash',
+      price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
+      status: pageStatus(o.status),
+      dbStatus: o.status,
+      courier: o.courier_id || null,
+      driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
+      when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
+      createdAt: o.created_at ? new Date(o.created_at).getTime() : 0,
+      screenshot: o.payment_ref || null,
+      raw: o
+    };
+  }
+
+  async function orders(){
+    var u = await me(); if (!u) return null;
+    var q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(60);
+    if (u.role === 'courier') q = q.or('courier_id.eq.' + u.id + ',and(courier_id.is.null,status.eq.confirmed)');
+    else if (u.role !== 'admin') q = q.eq('customer_id', u.id);
+    var r = await q;
+    if (r.error) return null;
+    return (r.data || []).map(mapOrder);
+  }
+
+  async function createOrder(o){
+    var u = await me(); if (!u) return null;
+    var row = {
+      customer_id: u.id,
+      kind: o.type || 'deliver',
+      title: o.title || 'طلب',
+      pickup_address: o.from || '—',
+      dropoff_address: o.to || '—',
+      customer_name: o.customer || (u.profile && u.profile.full_name) || '',
+      customer_phone: o.phone || (u.profile && u.profile.phone) || '',
+      payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
+      status: 'pending_price'
+    };
+    lastErr = '';
+    var r = await sb.from('orders').insert(row).select().single();
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    return mapOrder(r.data);
+  }
+
+  async function update(idOrUuid, patch){
+    var uuid = String(idOrUuid).indexOf('-') !== -1 ? idOrUuid : null;
+    if (!uuid) {
+      var list = await orders(); if (!list) return null;
+      var hit = list.filter(function(x){ return x.id === idOrUuid || x.orderNo === idOrUuid; })[0];
+      if (!hit) return null; uuid = hit.uuid;
+    }
+    lastErr = '';
+    var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
+    if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
+    return mapOrder(r.data);
+  }
+  function setStatus(id, s, extra){ return update(id, Object.assign({ status: dbStatus(s) }, extra || {})); }
+  function setPrice(id, price){ return update(id, { price: price, delivery_fee: price, status: 'awaiting_payment' }); }
+
+  async function settings(){
+    if (!sb) return null;
+    try { var r = await sb.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  async function saveSettings(row){
+    if (!sb) return null;
+    var u = await me(); if (!u || u.role !== 'admin') return null;
+    var r = await sb.from('payment_settings').update(Object.assign({ updated_by: u.id, updated_at: new Date().toISOString() }, row)).eq('id', true).select().single();
+    return (r && r.data) || null;
+  }
+
+  async function couriers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('couriers').select('profile_id, vehicle, active').eq('active', true).limit(40);
+      if (r.error) return null;
+      var rows = r.data || [];
+      // names live on profiles: read them in a second query so a missing or ambiguous
+      // relationship can never blank out a name
+      var ids = rows.map(function(c){ return c.profile_id; }).filter(Boolean);
+      var people = {};
+      if (ids.length) {
+        try {
+          var pr = await sb.from('profiles').select('id, full_name, phone').in('id', ids);
+          (pr && pr.data || []).forEach(function(p){ people[p.id] = p; });
+        } catch(e) {}
+      }
+      var map = {};
+      try {
+        var av = await sb.from('courier_availability').select('profile_id, is_available, is_online');
+        (av && av.data || []).forEach(function(a){ map[a.profile_id] = a; });
+      } catch(e) {}
+      return rows.map(function(c){
+        var p = people[c.profile_id] || {};
+        return { id: c.profile_id, name: p.full_name || 'مندوب من غير اسم', phone: p.phone || '',
+                 vehicle: c.vehicle || '', available: !!(map[c.profile_id] && map[c.profile_id].is_available) };
+      });
+    } catch(e){ return null; }
+  }
+  async function favorites(){
+    if (!sb) return null;
+    var u = await me(); if (!u) return null;
+    try {
+      var r = await sb.from('customer_favorites').select('courier_id').eq('customer_id', u.id);
+      if (r.error) return null;
+      return (r.data || []).map(function(x){ return x.courier_id; });
+    } catch(e){ return null; }
+  }
+  async function addFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').insert({ customer_id: u.id, courier_id: courierId });
+    return !r.error;
+  }
+  async function removeFavorite(courierId){
+    var u = await me(); if (!u) return null;
+    var r = await sb.from('customer_favorites').delete().eq('customer_id', u.id).eq('courier_id', courierId);
+    return !r.error;
+  }
+
+  return { sb: sb, lastError: lastError, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
+           couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
+           pageStatus: pageStatus, mapOrder: mapOrder };
 })();
 </script><script>
 (function(){
@@ -749,30 +915,45 @@ window.WZ = (function(){
       var t = document.getElementById('terms');
       if(t && !t.checked){ say('لازم توافق على الشروط والأحكام الأول'); return; }
 
-      // create the order in the shared state: it waits for the owner to set the price
-      if (window.WZ) {
-        var tab = document.querySelector('.tab[data-type].is-on');
-        var type = tab ? tab.getAttribute('data-type') : 'deliver';
-        var set2 = document.querySelector('.fset:not([hidden])');
-        var ins = set2 ? [].slice.call(set2.querySelectorAll('input')) : [];
-        var pick = function(word){
-          for (var i = 0; i < ins.length; i++) {
-            var lab = ins[i].getAttribute('aria-label') || '';
-            if (lab.indexOf(word) !== -1 && ins[i].value.trim()) return ins[i].value.trim();
+      var tab = document.querySelector('.tab[data-type].is-on');
+      var type = tab ? tab.getAttribute('data-type') : 'deliver';
+      var set2 = document.querySelector('.fset:not([hidden])');
+      var ins = set2 ? [].slice.call(set2.querySelectorAll('input')) : [];
+      var pick = function(word){
+        for (var i = 0; i < ins.length; i++) {
+          var lab = ins[i].getAttribute('aria-label') || '';
+          if (lab.indexOf(word) !== -1 && ins[i].value.trim()) return ins[i].value.trim();
+        }
+        return '';
+      };
+      var title = pick('الحاجة') || pick('اشتري') || pick('المشوار') || 'طلب جديد';
+      var from = pick('مكانك') || pick('الاستلام') || pick('الركوب') || '';
+      var to = pick('التسليم') || pick('النزول') || '';
+      var payEl = document.querySelector('[data-pay].is-on');
+      var pay = payEl ? payEl.getAttribute('data-pay') : 'cash';
+      var method = pay === 'online' ? 'etisalat' : 'cash';
+
+      // the order is written to the database first; the local copy is only the offline fallback
+      if (window.WZDB) {
+        say('بنبعت طلبك…');
+        WZDB.createOrder({ type: type, title: title, from: from, to: to, method: method }).then(function(row){
+          if (!row) {
+            var why = (window.WZDB && WZDB.lastError && WZDB.lastError()) || '';
+            say('مقدرناش نسجل الطلب' + (why ? ' — ' + why : '') + '. جرب تاني.', false);
+            return;
           }
-          return '';
-        };
-        var title = pick('الحاجة') || pick('اشتري') || pick('المشوار') || 'طلب جديد';
-        var from = pick('مكانك') || pick('الاستلام') || pick('الركوب') || '';
-        var to = pick('التسليم') || pick('النزول') || '';
-        var payEl = document.querySelector('[data-pay].is-on');
-        var pay = payEl ? payEl.getAttribute('data-pay') : 'cash';
+          say('تم استلام طلبك رقم ' + row.orderNo + ' — صاحب الشغل هيحدد سعر التوصيل ويبعتهولك', true);
+          setTimeout(function(){ location.href = 'orders.html'; }, 1300);
+        }, function(){ say('مقدرناش نسجل الطلب. جرب تاني.', false); });
+        return;
+      }
+      if (window.WZ) {
         var n = 2848 + (WZ.all().length || 0);
         var now = new Date();
         var hh = now.getHours() % 12 || 12, mm = now.getMinutes();
         WZ.create({
           id: '#' + n, type: type, title: title, from: from, to: to,
-          method: pay === 'online' ? 'etisalat' : 'cash',
+          method: method,
           price: null, status: 'pending_price',
           when: 'النهاردة ' + String(hh + ':' + (mm < 10 ? '0' + mm : mm)).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; })
         });
@@ -869,7 +1050,7 @@ window.WZ = (function(){
       nav.appendChild(dash);
     }
   } else if (role === 'courier' || role === 'driver') {
-    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="index.html">حسابي</a>';
+    nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="account.html">حسابي</a>';
   } else if (!who.email) {
     // signed out: حسابي leads to the login page
     var acc = nav.querySelector('a[href="account.html"]');
