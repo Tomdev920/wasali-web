@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-pay-2026-12-23-21">
+<meta name="wasali-build" content="wz-pay-2026-12-23-22">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -711,6 +711,15 @@ window.WZDB = (function(){
     return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
   }
 
+  // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  function fixPair(la, ln){
+    var a = (la == null || la === '') ? null : Number(la);
+    var b = (ln == null || ln === '') ? null : Number(ln);
+    if (a === null || b === null || !isFinite(a) || !isFinite(b)) return { lat: null, lng: null };
+    if (Math.abs(a) > 90) return { lat: b, lng: a };          // obvious transposition
+    if (a > b && a > 22 && a < 32 && b > 22 && b < 32) return { lat: b, lng: a };  // Egypt heuristic
+    return { lat: a, lng: b };
+  }
   function mapOrder(o){
     return {
       id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
@@ -720,8 +729,8 @@ window.WZDB = (function(){
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
       from: o.pickup_address,
       to: o.dropoff_address,
-      lat: o.pickup_lat, lng: o.pickup_lng,
-      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
+      lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
+      toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
       method: o.payment_method || 'cash',
@@ -987,6 +996,16 @@ window.WZDB = (function(){
   // any script error shows up on the page instead of leaving the buttons dead
   window.addEventListener('error', function(e){ var w=document.getElementById('whyTxt'); if(w) w.textContent = 'خطأ: ' + (e.message||'') + ' @' + (e.lineno||''); });
   var params = new URLSearchParams(location.search);
+  // ?build=1 prints the build tag so a stale copy can be spotted at a glance
+  if (params.get('build') === '1') {
+    try {
+      var bd = document.createElement('div');
+      bd.style.cssText = 'position:fixed;bottom:6px;left:6px;z-index:99999;background:#111;color:#7CFC00;font:11px monospace;padding:4px 7px;border-radius:6px';
+      bd.textContent = 'BUILD wz-pay-2026-12-23-22';
+      document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(bd); });
+      if (document.body) document.body.appendChild(bd);
+    } catch(e) {}
+  }
   var DEV = params.get('dev') === '1';
   var id = params.get('id') || '';
   var order = (window.WZ && WZ.get(id)) || null;
