@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-14">
+<meta name="wasali-build" content="wz-orders-2026-12-23-15">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -749,7 +749,8 @@ window.WZDB = (function(){
       if (!hit) return null; uuid = hit.uuid;
     }
     lastErr = '';
-    var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
+    var c = sb || await ready; if (!c) return null;
+    var r = await c.from('orders').update(patch).eq('id', uuid).select().single();
     if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
     return mapOrder(r.data);
   }
@@ -757,8 +758,19 @@ window.WZDB = (function(){
   function setPrice(id, price){ return update(id, { price: price, delivery_fee: price, status: 'awaiting_payment' }); }
 
   async function settings(){
-    if (!sb) return null;
-    try { var r = await sb.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+    var c = sb || await ready; if (!c) return null;
+    try { var r = await c.from('payment_settings').select('*').maybeSingle(); return (r && r.data) || null; } catch(e){ return null; }
+  }
+  // the customer's transfer receipt: one row in payment_proofs, the admin approves it
+  async function proof(orderId, o){
+    var u = await me(); if (!u) { lastErr = 'مفيش جلسة'; return null; }
+    var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
+    o = o || {};
+    var row = { order_id: orderId, uploaded_by: u.id, method: o.method || 'wallet',
+                amount: o.amount != null ? Number(o.amount) : null, receipt_path: o.receipt || null };
+    var r = await c.from('payment_proofs').insert(row).select().single();
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    return r.data;
   }
   async function saveSettings(row){
     if (!sb) return null;
@@ -836,7 +848,7 @@ window.WZDB = (function(){
   }
 
   return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
-           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
+           setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
 })();
@@ -878,11 +890,18 @@ window.WZDB = (function(){
   var LIVE = all();
   var open = LIVE.filter(function(o){ return o.status !== 'confirmed' && o.status !== 'cancelled'; });
   var cur = open[0] || LIVE[0] || null;
+  // the list arrives after the page has painted once: recompute before every paint
+  function refreshCur(){
+    var l = all();
+    var op = l.filter(function(o){ return o.status !== 'confirmed' && o.status !== 'cancelled'; });
+    cur = op[0] || l[0] || null;
+  }
 
   function tone(st){ return (window.WZ ? WZ.tone(st) : 'yellow'); }
   function label(st){ return (window.WZ ? WZ.label(st) : 'مستني الموافقة على السعر'); }
 
   function paintLive(){
+    refreshCur();
     var sec = document.getElementById('live');
     if (!cur) {
       if (sec) sec.hidden = true;
@@ -964,7 +983,8 @@ window.WZDB = (function(){
     setTimeout(function(){ location.reload(); }, 700);
   }
 
-  function paintAll(){ LIVE = all(); open = LIVE.filter(function(o){ return o.status !== 'confirmed' && o.status !== 'cancelled'; }); cur = open[0] || LIVE[0] || null; paintLive(); if (typeof paintDone === 'function') paintDone(); }
+  function paintAll(){
+    refreshCur(); LIVE = all(); open = LIVE.filter(function(o){ return o.status !== 'confirmed' && o.status !== 'cancelled'; }); cur = open[0] || LIVE[0] || null; paintLive(); if (typeof paintDone === 'function') paintDone(); }
   paintLive();
   paintDone();
 
