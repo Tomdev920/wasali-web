@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script data-wz-intro-gate="1">/* first-visit intro: only if motion is allowed and it has never played */
+(function(){try{
+  var d=document.documentElement;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){return;}
+  if(window.localStorage&&localStorage.getItem('wz-intro-v1')==='1'){return;}
+  d.className=(d.className?d.className+' ':'')+'wz-intro-on';
+}catch(e){}})();</script>
+
     <meta name="wasali-build" content="wz-2026-12-23-auth7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -288,10 +296,255 @@ body { background: #FCDFD9; font-family: 'Cairo Wz', 'Cairo', system-ui, sans-se
     .wz-fog { animation: none !important; transform: translateX(-50%) !important; }
 }
 
+
+/* ===== first-visit intro overlay (one file, one revert) ===== */
+.wz-intro { display: none; }
+html.wz-intro-on .wz-intro {
+    display: flex; position: fixed; inset: 0; z-index: 9999;
+    align-items: center; justify-content: center;
+    background: #FCDFD9; overflow: hidden;
+    animation: wzIntroIn .3s ease-out both;
+}
+html.wz-intro-on body { overflow: hidden; }
+.wz-intro__piece { width: min(100vw, 1200px); }
+.wz-intro__piece svg { display: block; width: 100%; height: auto; }
+.wz-intro__skip {
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    font-family: inherit; font-size: 13px; font-weight: 800; color: #8A4A22;
+    background: rgba(255,255,255,.8); border: 1px solid #F6B48C;
+    border-radius: 999px; padding: 7px 14px; cursor: pointer; line-height: 1;
+}
+html.wz-intro-on .wz-intro.wz-intro--out { animation: wzIntroOut .42s ease-in both; pointer-events: none; }
+@keyframes wzIntroIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes wzIntroOut { from { opacity: 1 } to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+    html.wz-intro-on .wz-intro { display: none !important; }
+}
 </style>
 <meta name="wz-build" content="wz-2026-12-23-1810-web">
 </head>
 <body>
+<div class="wz-intro" id="wz-intro" role="dialog" aria-label="مقدمة وصلي">
+    <button type="button" class="wz-intro__skip" aria-label="تخطي المقدمة">تخطي</button>
+    <div class="wz-intro__piece" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="سكوتر التوصيل بيوصل الطلب — طلبك يوصل في وقته">
+<style>
+  .wz-i-root { font-family: 'Cairo Wz',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  .wz-i-scene { animation: wzIZoom 5s cubic-bezier(.33,0,.67,1) both; transform-box: view-box; transform-origin: 600px 337px; }
+  .wz-i-blob  { animation: wzIBlob .78s cubic-bezier(.2,.75,.3,1) both; transform-box: fill-box; transform-origin: center; }
+  .wz-i-star  { animation: wzIStar 5s ease-in-out both; transform-box: fill-box; transform-origin: center; }
+  .wz-i-star.s2 { animation-delay: .08s } .wz-i-star.s3 { animation-delay: .16s }
+  .wz-i-star.s4 { animation-delay: .24s } .wz-i-star.s5 { animation-delay: .32s }
+  .wz-i-star.s6 { animation-delay: .4s }  .wz-i-star.s7 { animation-delay: .48s }
+  .wz-i-scooter { animation: wzIRide 5s cubic-bezier(.4,0,.2,1) both; transform-box: view-box; transform-origin: 470px 560px; }
+  .wz-i-t1 { animation: wzIRise .62s cubic-bezier(.2,.8,.25,1) .52s both }
+  .wz-i-t2 { animation: wzIRise .62s cubic-bezier(.2,.8,.25,1) .68s both }
+  .wz-i-t3 { animation: wzIRise .62s cubic-bezier(.2,.8,.25,1) .84s both }
+  .wz-i-rule { stroke-dasharray: 300; stroke-dashoffset: 300; animation: wzIDraw .7s cubic-bezier(.4,0,.2,1) 1.28s both }
+  .wz-i-glow { animation: wzIGlow 5s ease-in-out both }
+  .wz-i-puff { opacity: 0; animation: wzIPuff 5s cubic-bezier(.25,.6,.3,1) both; transform-box: fill-box; transform-origin: center }
+  .wz-i-puff.p2 { animation-delay: .06s } .wz-i-puff.p3 { animation-delay: .12s }
+  .wz-i-puff.p4 { animation-delay: .18s } .wz-i-puff.p5 { animation-delay: .24s }
+  .wz-i-puff.p6 { animation-delay: .3s }
+  .wz-i-streak { opacity: 0; animation: wzIStreak 5s ease-out both }
+  .wz-i-streak.k2 { animation-delay: .12s } .wz-i-streak.k3 { animation-delay: .26s }
+  .wz-i-spin { animation: wzISpin 1.5s cubic-bezier(.5,0,.5,1) 1.9s both; transform-box: fill-box; transform-origin: center }
+
+  @keyframes wzIZoom { 0% { transform: scale(1) } 100% { transform: scale(1.035) translate(-6px,-3px) } }
+  @keyframes wzIBlob { 0% { opacity: 0; transform: scale(.82) } 62% { opacity: 1; transform: scale(1.012) } 100% { opacity: 1; transform: scale(1) } }
+  @keyframes wzIRide {
+    0%   { opacity: 0; transform: translate(-170px,16px) rotate(-4deg) }
+    9%   { opacity: 1 }
+    26%  { transform: translate(0,0) rotate(0deg) }
+    31%  { transform: translate(-7px,1px) rotate(.7deg) }
+    42%  { transform: translate(-8px,0) rotate(0deg) }
+    54%  { transform: translate(26px,-9px) rotate(-2.4deg) }
+    66%  { transform: translate(16px,1px) rotate(.4deg) }
+    80%  { transform: translate(12px,0) rotate(0deg) }
+    100% { transform: translate(9px,0) rotate(0deg) }
+  }
+  @keyframes wzIRise { 0% { opacity: 0; transform: translateY(18px) } 100% { opacity: 1; transform: translateY(0) } }
+  @keyframes wzIDraw { 0% { stroke-dashoffset: 300 } 100% { stroke-dashoffset: 0 } }
+  @keyframes wzIStar { 0% { opacity: 0; transform: scale(.4) } 18% { opacity: 1; transform: scale(1.15) } 26% { transform: scale(1) } 72% { opacity: .95; transform: scale(1) } 86% { opacity: .55; transform: scale(.88) } 100% { opacity: .9; transform: scale(1) } }
+  @keyframes wzIGlow { 0%,44% { opacity: 0 } 62% { opacity: .95 } 82% { opacity: .5 } 100% { opacity: .8 } }
+  @keyframes wzIPuff {
+    0%,40% { opacity: 0; transform: scale(.2) translate(30px,10px) }
+    52%    { opacity: .95; transform: scale(1) translate(0,0) }
+    72%    { opacity: .62; transform: scale(1.14) translate(-18px,-5px) }
+    100%   { opacity: .16; transform: scale(1.24) translate(-34px,-10px) }
+  }
+  @keyframes wzIStreak {
+    0%,42% { opacity: 0; stroke-dashoffset: 240 }
+    50%    { opacity: .95 }
+    62%    { opacity: 0; stroke-dashoffset: -240 }
+    100%   { opacity: 0; stroke-dashoffset: -240 }
+  }
+  @keyframes wzISpin { 0% { transform: rotate(0) } 100% { transform: rotate(300deg) } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wz-i-scene,.wz-i-blob,.wz-i-star,.wz-i-scooter,.wz-i-t1,.wz-i-t2,.wz-i-t3,.wz-i-rule,.wz-i-glow,.wz-i-puff,.wz-i-streak,.wz-i-spin { animation: none !important }
+    .wz-i-rule { stroke-dashoffset: 0 !important }
+  }
+</style>
+<defs>
+  <radialGradient id="wzPuffG" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#F5E7D6" stop-opacity=".95"/>
+    <stop offset="55%" stop-color="#E9D6BE" stop-opacity=".78"/>
+    <stop offset="100%" stop-color="#E9D6BE" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="wzPuffO" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#F58B3C" stop-opacity=".8"/>
+    <stop offset="100%" stop-color="#F58B3C" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="wzGlowG" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FF8A3D" stop-opacity=".28"/>
+    <stop offset="100%" stop-color="#FF8A3D" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="wzLampG" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFF6E6" stop-opacity=".9"/>
+    <stop offset="100%" stop-color="#FFF6E6" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+
+<g class="wz-i-root">
+ <g class="wz-i-scene">
+
+  <!-- cream organic blob -->
+  <path class="wz-i-blob" fill="#F7E4CB" d="M117,300 C112,190 180,105 285,82 C350,68 400,120 470,140 C540,160 590,150 640,138 C700,124 740,86 800,80 C900,72 990,140 1035,215 C1070,275 1082,330 1075,395 C1066,470 1020,540 950,575 C870,614 760,620 640,620 C520,620 400,616 320,596 C220,570 140,510 122,430 C110,375 113,330 117,300 Z"/>
+
+  <!-- sparkles -->
+  <g fill="#F2650A">
+    <path class="wz-i-star s1" d="M908,74 c2,13 5,16 18,18 c-13,2 -16,5 -18,18 c-2,-13 -5,-16 -18,-18 c13,-2 16,-5 18,-18 Z"/>
+    <path class="wz-i-star s2" d="M1044,178 c1.7,10 4,12.3 14,14 c-10,1.7 -12.3,4 -14,14 c-1.7,-10 -4,-12.3 -14,-14 c10,-1.7 12.3,-4 14,-14 Z"/>
+    <path class="wz-i-star s3" d="M668,96 c1.5,9 3.6,11 12.6,12.6 c-9,1.5 -11.1,3.6 -12.6,12.6 c-1.5,-9 -3.6,-11.1 -12.6,-12.6 c9,-1.5 11.1,-3.6 12.6,-12.6 Z" opacity=".92"/>
+    <circle class="wz-i-star s4" cx="130" cy="112" r="9" fill="none" stroke="#F2650A" stroke-width="3.4"/>
+    <circle class="wz-i-star s5" cx="686" cy="120" r="8"/>
+    <circle class="wz-i-star s6" cx="120" cy="462" r="8.5"/>
+    <circle class="wz-i-star s7" cx="952" cy="486" r="10" fill="none" stroke="#F2650A" stroke-width="3.2"/>
+  </g>
+
+  <!-- text glow -->
+  <ellipse class="wz-i-glow" cx="946" cy="356" rx="196" ry="168" fill="url(#wzGlowG)"/>
+
+  <!-- dust / smoke burst behind the scooter -->
+  <g>
+    <circle class="wz-i-puff p1" cx="238" cy="492" r="50" fill="url(#wzPuffG)"/>
+    <circle class="wz-i-puff p2" cx="192" cy="470" r="42" fill="url(#wzPuffG)"/>
+    <circle class="wz-i-puff p3" cx="286" cy="508" r="58" fill="url(#wzPuffG)"/>
+    <circle class="wz-i-puff p4" cx="176" cy="508" r="38" fill="url(#wzPuffG)"/>
+    <circle class="wz-i-puff p5" cx="222" cy="450" r="32" fill="url(#wzPuffO)"/>
+    <circle class="wz-i-puff p6" cx="300" cy="470" r="38" fill="url(#wzPuffO)"/>
+  </g>
+
+  <!-- ================= scooter ================= -->
+  <g class="wz-i-scooter">
+    <!-- ground shadow -->
+    <ellipse cx="480" cy="558" rx="252" ry="14" fill="#E3C9A2" opacity=".45"/>
+
+    <!-- rear wheel -->
+    <circle cx="317" cy="496" r="66" fill="#17161B"/>
+    <circle cx="317" cy="496" r="39" fill="#F2650A"/>
+    <circle cx="317" cy="496" r="31" fill="#F7E4CB"/>
+    <g class="wz-i-spin" fill="#EFD9B9">
+      <rect x="313" y="468" width="8" height="13" rx="4"/>
+      <rect x="313" y="511" width="8" height="13" rx="4"/>
+      <rect x="285" y="492" width="13" height="8" rx="4"/>
+      <rect x="336" y="492" width="13" height="8" rx="4"/>
+    </g>
+    <circle cx="317" cy="496" r="12" fill="#17161B"/>
+
+    <!-- rear fender (dark arch over the wheel) -->
+    <path d="M238,482 A 84 84 0 0 1 396,476" stroke="#17161B" stroke-width="30" fill="none" stroke-linecap="round"/>
+    <path d="M212,452 C240,438 292,432 344,436 L418,444 C428,464 428,492 418,506 L330,514 C270,514 226,500 212,484 Z" fill="#17161B"/>
+    <path d="M210,450 L240,443 L226,494 Z" fill="#17161B"/>
+    <!-- exhaust muffler -->
+    <rect x="286" y="462" width="128" height="38" rx="19" fill="#2C3138"/>
+
+    <!-- rear body (haunch) -->
+    <path d="M247,388 C247,370 268,361 302,361 L440,364 C460,366 470,376 472,392 C478,404 480,424 478,444 C476,466 462,479 444,481 L272,506 C256,506 248,498 248,486 Z" fill="#F2650A"/>
+    <g stroke="#D9540A" stroke-width="5" stroke-linecap="round" opacity=".75">
+      <path d="M287,398 L358,395"/>
+      <path d="M287,412 L372,409"/>
+      <path d="M290,426 L362,423"/>
+    </g>
+    <path d="M248,410 C242,416 240,428 241,440 C242,452 246,460 252,464 L258,456 C252,450 250,442 250,434 C250,426 251,418 253,412 Z" fill="#E2402B"/>
+
+    <!-- delivery box -->
+    <g transform="rotate(-3 300 250)">
+      <rect x="196" y="206" width="216" height="132" rx="13" fill="#F2650A"/>
+      <path d="M390,212 h8 c8,0 14,6 14,14 v100 c0,8 -6,14 -14,14 h-8 Z" fill="#E1550A" opacity=".45"/>
+      <rect x="190" y="172" width="228" height="38" rx="11" fill="#F2650A"/>
+      <rect x="190" y="204" width="228" height="7" rx="3.5" fill="#17161B" opacity=".9"/>
+      <path d="M214,186 h180" stroke="#FF8A3D" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+      <!-- pin -->
+      <g transform="translate(284,240)">
+        <path d="M0,-19 C-10,-19 -18,-11 -18,-2 C-18,10 0,22 0,22 C0,22 18,10 18,-2 C18,-11 10,-19 0,-19 Z" fill="#FFF8EC"/>
+        <circle cx="0" cy="-3" r="6.5" fill="#F2650A"/>
+      </g>
+      <text x="292" y="302" text-anchor="middle" font-size="42" font-weight="900" fill="#FFF8EC" direction="rtl">وصلي</text>
+    </g>
+
+    <path d="M300,364 C350,360 410,362 434,368" stroke="#FF8A3D" stroke-width="6" fill="none" stroke-linecap="round" opacity=".4"/>
+
+    <!-- seat -->
+    <rect x="322" y="332" width="166" height="34" rx="17" fill="#17161B" transform="rotate(-1 405 349)"/>
+
+    <!-- floorboard -->
+    <path d="M444,466 L566,472 C580,473 586,481 582,490 L576,499 C550,505 466,503 448,499 C436,496 433,487 436,479 Z" fill="#F2650A"/>
+    <path d="M446,494 L576,499 C584,500 584,508 576,510 L516,514 L456,510 Z" fill="#17161B"/>
+
+    <!-- leg shield inner (black band) -->
+    <path d="M551,270 C546,342 544,420 542,492 L592,492 C588,420 586,342 587,272 Z" fill="#17161B"/>
+
+    <!-- front leg shield -->
+    <path d="M592,280 C598,264 612,257 626,259 L638,262 C652,266 659,280 660,298 L665,400 C666,414 658,424 645,424 L606,424 C596,424 591,416 592,404 Z" fill="#F2650A"/>
+    <ellipse cx="642" cy="380" rx="10" ry="14" fill="#F7E4CB" opacity=".95"/>
+
+    <!-- front wheel -->
+    <circle cx="667" cy="492" r="63" fill="#17161B"/>
+    <circle cx="667" cy="492" r="38" fill="#F2650A"/>
+    <circle cx="667" cy="492" r="30" fill="#F7E4CB"/>
+    <g class="wz-i-spin" fill="#EFD9B9">
+      <rect x="663" y="465" width="8" height="13" rx="4"/>
+      <rect x="663" y="506" width="8" height="13" rx="4"/>
+      <rect x="637" y="488" width="13" height="8" rx="4"/>
+      <rect x="684" y="488" width="13" height="8" rx="4"/>
+    </g>
+    <circle cx="667" cy="492" r="12" fill="#17161B"/>
+
+    <!-- front fender -->
+    <path d="M604,470 A 76 76 0 0 1 730,462" stroke="#F2650A" stroke-width="28" fill="none" stroke-linecap="round"/>
+
+    <!-- handlebar + headlight beak -->
+    <path d="M540,258 C556,238 590,227 616,231 C630,233 635,245 631,258 L623,282 C617,292 604,294 592,290 L551,276 C541,273 536,266 540,258 Z" fill="#F2650A"/>
+    <rect x="508" y="255" width="58" height="18" rx="9" fill="#17161B" transform="rotate(-7 537 264)"/>
+    <ellipse cx="622" cy="259" rx="11" ry="19" fill="#FFF6E6"/>
+    <ellipse cx="622" cy="259" rx="30" ry="36" fill="url(#wzLampG)" opacity=".7"/>
+    <!-- mirror -->
+    <path d="M552,256 C548,238 546,224 544,212" stroke="#17161B" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="526" cy="196" rx="11" ry="19" fill="#17161B" transform="rotate(-8 526 196)"/>
+
+  </g>
+
+  <!-- speed streaks -->
+  <g stroke="#FFFCF4" stroke-width="6" stroke-linecap="round" fill="none" opacity=".85">
+    <path class="wz-i-streak k1" d="M150,430 L306,430" stroke-dasharray="156 156"/>
+    <path class="wz-i-streak k2" d="M118,466 L292,466" stroke-dasharray="174 174" stroke-width="5"/>
+    <path class="wz-i-streak k3" d="M166,504 L312,504" stroke-dasharray="146 146" stroke-width="5"/>
+  </g>
+
+  <!-- headline -->
+  <g fill="#17161B" text-anchor="start" font-weight="900" font-size="55" direction="rtl">
+    <text class="wz-i-t1" x="1015" y="296">طلبك</text>
+    <text class="wz-i-t2" x="1015" y="374">يوصل</text>
+    <text class="wz-i-t3" x="1015" y="446" fill="#F2650A">في وقته</text>
+  </g>
+  <path class="wz-i-rule" d="M855,481 C890,469 950,465 993,471" stroke="#F2650A" stroke-width="8" stroke-linecap="round" fill="none"/>
+ </g>
+</g>
+</svg>
+</div>
+</div>
+
 <div class="wz-stage">
     <div class="wz-screen" data-side="signup">
         <section class="wz-panel">
@@ -719,5 +972,31 @@ window.addEventListener('resize', fit);
   setTimeout(boot, 600); setTimeout(boot, 1500);
 })();
 </script>
+<script data-wz-intro="1">/* first-visit intro controller */
+(function(){
+  var el=document.getElementById('wz-intro');
+  if(!el){return;}
+  var root=document.documentElement;
+  var on=(' '+root.className+' ').indexOf(' wz-intro-on ')>-1;
+  if(!on){ if(el.parentNode){el.parentNode.removeChild(el);} return; }
+  var done=false;
+  var timer=setTimeout(finish,5200);
+  function finish(){
+    if(done){return;}
+    done=true; clearTimeout(timer);
+    try{ localStorage.setItem('wz-intro-v1','1'); }catch(e){}
+    el.className='wz-intro wz-intro--out';
+    setTimeout(function(){
+      if(el.parentNode){ el.parentNode.removeChild(el); }
+      try{ root.className=root.className.replace(/\s*wz-intro-on/,''); }catch(e){}
+    },460);
+  }
+  el.addEventListener('click',finish,false);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'||e.keyCode===27){ finish(); }
+  },false);
+})();
+</script>
 </body>
 </html>
+
