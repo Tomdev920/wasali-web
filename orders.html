@@ -540,7 +540,7 @@ img,svg{max-width:100%}
       <a href="order.html" style="display:inline-block;margin-top:12px;padding:11px 20px;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:13px">اطلب دلوقتي</a>
     </div>
 
-    <section class="live" id="live">
+    <section class="live" id="live" role="link" tabindex="0" style="cursor:pointer">
       <div class="live__top">
         <div class="live__right">
           <span class="live__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 20 7.6v8.8L12 20.6 4 16.4V7.6z"/><path d="M4 7.6 12 11.8l8-4.2M12 11.8v8.8"/></svg></span>
@@ -1142,7 +1142,8 @@ window.WZDB = (function(){
     if (!cur) {
       if (sec) sec.hidden = true;
       var e = document.getElementById('noLive');
-      if (e) e.hidden = false;
+      // a draft is still an order on the page: the empty state must agree with what is shown
+      if (e) e.hidden = (all().length > 0);
       return;
     }
     if (sec) sec.hidden = false;
@@ -1152,7 +1153,18 @@ window.WZDB = (function(){
     var pr = document.getElementById('livePrice'); if (pr) pr.innerHTML = (cur.price != null && cur.price !== '' ? (WZDB.moneyText ? WZDB.moneyText(cur.price) : AR(cur.price)) : 'السعر لسه');
     var me = document.getElementById('liveMethod'); if (me) me.textContent = METHOD[cur.method] || METHOD.cash;
     var pill = document.getElementById('livePill');
-    if (pill) { pill.className = 'live__pill live__pill--' + tone(cur.status); pill.innerHTML = '<i></i>' + label(cur.status); }
+    // the pill and the state line must say the same thing: both come from MSG below
+    var MSG0 = {
+      draft: 'الطلب لسه متبعتش',
+      pending_price: 'مستني الموافقة على السعر',
+      pending_payment: 'مستني الدفع',
+      pending_transfer: 'مستني تأكيد التحويل',
+      confirmed: 'اتوافق عليه',
+      preparing: 'الطلب اتحضر', picked_up: 'الطلب اتحضر',
+      on_the_way: 'المندوب في الطريق', arrived: 'المندوب وصل', delivered: 'تم التسليم',
+      cancelled: 'ملغي', rejected: 'مرفوض'
+    };
+    if (pill) { pill.className = 'live__pill live__pill--' + tone(cur.status); pill.innerHTML = '<i></i>' + (MSG0[cur.status] || label(cur.status)); }
     var st = document.getElementById('liveState');
     var sub = document.getElementById('liveSub');
     var id = document.getElementById('liveId');
@@ -1216,6 +1228,24 @@ window.WZDB = (function(){
       location.href = 'pay.html?id=' + encodeURIComponent(cur.id);
     }
   }
+  function goNext(){
+    refreshCur();
+    if (!cur) return;
+    var m = cur.method || '';
+    var no = String(cur.orderNo || cur.id || '').replace(/^#/, '');
+    if (m === 'cash') { location.href = 'track.html?id=' + encodeURIComponent(no); return; }
+    if (m === 'etisalat' || m === 'vodafone' || m === 'instapay') { location.href = 'pay.html?id=' + encodeURIComponent(no); return; }
+    location.href = 'track.html?id=' + encodeURIComponent(no);
+  }
+  (function(){
+    var live = document.getElementById('live');
+    if (!live) return;
+    live.addEventListener('click', function(e){
+      if (e.target.closest && e.target.closest('button,a')) return;   // buttons keep their own action
+      goNext();
+    });
+    live.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goNext(); } });
+  })();
   function cancelOrder(){
     if (!cur) return;
     setStatus(cur.id, 'cancelled');
