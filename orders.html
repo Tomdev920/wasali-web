@@ -84,7 +84,9 @@ h1,h2,h3,p{margin:0}
 .bell__dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:1.5px solid #fff}
 
 /* ------------------------------------------------ tracking card */
-.track{padding-top:14px}
+html,body{overflow-x:clip;max-width:100%}
+img,svg{max-width:100%}
+.track{padding-top:10px}
 .track__card{
   position:relative;overflow:hidden;border-radius:26px;background:var(--grad);color:#fff;
   box-shadow:0 18px 40px rgba(238,92,20,.26);
@@ -134,6 +136,9 @@ h1,h2,h3,p{margin:0}
 .step.is-now .step__label{font-weight:800;font-size:13px}
 
 .track__card[hidden]{display:none}
+.track__card.is-empty{padding:12px 16px}
+.track__card.is-empty .track__grid{display:block}
+.track__card.is-empty .track__sub{margin-top:4px;opacity:.95}
 .step.is-done .step__dot{background:#fff;border-color:#fff;color:var(--orange-deep);opacity:.72}
 .track__side{display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding-inline-start:24px}
 .track-btn{
@@ -509,7 +514,7 @@ h1,h2,h3,p{margin:0}
 </div>
     <nav class="nav" id="siteNav" aria-label="التنقل الرئيسي"><a href="home.html">الرئيسية</a><a href="orders.html" class="is-on" aria-current="page">طلباتي</a><a href="track.html">تتبع الطلب</a><a href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg><span>حسابي</span></a></nav>
     <div class="topbar__actions">
-      <span class="loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span class="loc__t"><b>القناطر الخيرية</b><small>توصيل داخل المدينة</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></span>
+      <span class="loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><span class="loc__t"><b data-shop="area">القناطر الخيرية</b><small data-shop="scope">توصيل داخل المدينة</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></span>
       <a class="wa-btn" href="https://wa.me/201065290347" target="_blank" rel="noopener"><span>كلمنا واتساب</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.14 6.46 2.14 11.92c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a>
       <button class="bell" type="button" data-note="مفيش إشعارات جديدة دلوقتي" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 15.6V11a6.2 6.2 0 1 0-12.4 0v4.6L4 18.2h16z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></svg><span class="bell__dot"></span></button>
       <a class="acct" href="account.html" aria-label="حسابك"><span class="acct__av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg></span><span class="acct__nm" id="acctName">حسابي</span></a>
@@ -657,6 +662,42 @@ window.WZDB = (function(){
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
+  // raw Postgres text never reaches the customer: map it, and keep the real one in the console
+  function dbErrorText(msg){
+    var m = String(msg || '');
+    if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
+    if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/can no longer be cancelled/i.test(m)) return 'مبقاش ينفع تلغي الطلب، المندوب اتحرك خلاص';
+    if (/not approved yet/i.test(m)) return 'الطلب لسه مستني موافقة صاحب الشغل';
+    if (/not waiting for payment/i.test(m)) return 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+    if (/not a cash order/i.test(m)) return 'ده مش طلب كاش';
+    if (/does not belong to you|not your order/i.test(m)) return 'الطلب ده مش بتاعك';
+    if (/price has not been set/i.test(m)) return 'السعر لسه متحددش';
+    if (/22023/i.test(m)) return 'الطلب حالته اتغيرت، جرب تحدّث الصفحة';
+    return 'حصلت مشكلة، جرب تاني';
+  }
+  var lastErrText = '';
+  function lastErrorText(){ return lastErrText; }
+  // a token for a deleted account is still "valid": check the profiles row really exists
+  var guardDone = false;
+  async function guardSession(){
+    if (guardDone) return true;
+    guardDone = true;
+    try {
+      var c = sb || await ready; if (!c) return true;
+      var s = await c.auth.getSession();
+      var u = s && s.data && s.data.session && s.data.session.user;
+      if (!u) return true;
+      var p = await c.from('profiles').select('id').eq('id', u.id).maybeSingle();
+      if (!p || p.error || p.data) return true;      // an error is not proof the row is gone
+      try { await c.auth.signOut(); } catch(e){}
+      try { localStorage.removeItem('wz_session'); } catch(e){}
+      var here = (location.pathname.split('/').pop() || 'index.html');
+      if (here !== 'index.html' && here !== '') location.replace('index.html?stale=1');
+      return false;
+    } catch(e){ return true; }
+  }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -684,6 +725,15 @@ window.WZDB = (function(){
     return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
   }
 
+  // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  function fixPair(la, ln){
+    var a = (la == null || la === '') ? null : Number(la);
+    var b = (ln == null || ln === '') ? null : Number(ln);
+    if (a === null || b === null || !isFinite(a) || !isFinite(b)) return { lat: null, lng: null };
+    if (Math.abs(a) > 90) return { lat: b, lng: a };          // obvious transposition
+    if (a > b && a > 22 && a < 32 && b > 22 && b < 32) return { lat: b, lng: a };  // Egypt heuristic
+    return { lat: a, lng: b };
+  }
   function mapOrder(o){
     return {
       id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
@@ -693,12 +743,17 @@ window.WZDB = (function(){
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
       from: o.pickup_address,
       to: o.dropoff_address,
+      lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
+      toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
       method: o.payment_method || 'cash',
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
+      approved: o.approved === true,
+      priceAgreedAt: o.price_agreed_at || null,
+      approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
       when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -742,7 +797,12 @@ window.WZDB = (function(){
     }
     lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    if (r.error) {
+      console.error('[db] createOrder', r.error);
+      lastErr = r.error.message || 'insert failed';
+      lastErrText = dbErrorText(lastErr);
+      return null;
+    }
     return mapOrder(r.data);
   }
 
@@ -786,8 +846,15 @@ window.WZDB = (function(){
   async function submitProof(orderId, o){
     var c = sb || await ready; if (!c) { lastErr = 'مفيش اتصال'; return null; }
     o = o || {};
-    var r = await c.rpc('submit_payment_proof', { p_order_id: orderId, p_method: o.method || 'wallet',
-                        p_amount: o.amount != null ? Number(o.amount) : null, p_receipt_path: o.receipt || null });
+    var args = { p_order_id: orderId, p_method: o.method || 'wallet',
+                 p_amount: o.amount != null ? Number(o.amount) : null, p_receipt_path: o.receipt || null };
+    if (o.sender) args.p_sender_phone = o.sender;
+    var r = await c.rpc('submit_payment_proof', args);
+    // the sender column may not be live yet: fall back to the shape without it
+    if (r.error && o.sender && /could not find the function|does not exist|PGRST202/i.test(r.error.message || '')) {
+      delete args.p_sender_phone;
+      r = await c.rpc('submit_payment_proof', args);
+    }
     if (r.error) { lastErr = r.error.message || 'rpc failed'; return null; }
     return r.data || true;
   }
@@ -883,7 +950,57 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  // the price-agree write belongs to the RPC, not a raw update: it enforces the state machine
+  async function confirmPrice(orderUuid){
+    var c = sb || await ready;
+    lastErr = ''; lastErrText = '';
+    if (!c) { lastErrText = 'مفيش اتصال'; return { ok: false, error: lastErrText }; }
+    try {
+      var r = await c.rpc('customer_confirm_price', { p_order_id: orderUuid });
+      if (r.error) {
+        console.error('[db] confirmPrice', r.error);
+        var m = String(r.error.message || ''), code = String(r.error.code || '');
+        if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
+        else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
+        else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (/not waiting for payment/i.test(m)) lastErrText = 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+        else if (code === '22023') lastErrText = m;
+        else lastErrText = 'حصلت مشكلة، جرب تاني';
+        lastErr = m;
+        return { ok: false, error: lastErrText };
+      }
+      return { ok: true, data: r.data };
+    } catch(e) {
+      console.error('[db] confirmPrice threw', e);
+      lastErrText = 'حصلت مشكلة، جرب تاني';
+      return { ok: false, error: lastErrText };
+    }
+  }
+  // shop identity (area, scope, hours, whatsapp) comes from settings; an empty value hides the element
+  async function applyShopSettings(){
+    try {
+      var st = await settings(); if (!st) return;
+      var MAP = { area: st.service_area, scope: st.delivery_scope, hours: st.working_hours, whatsapp: st.whatsapp_number };
+      Object.keys(MAP).forEach(function(k){
+        var v = MAP[k]; if (v == null) return;
+        v = String(v).trim();
+        var els = document.querySelectorAll('[data-shop="' + k + '"]');
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (!v) { el.style.display = 'none'; continue; }
+          el.style.display = '';
+          if (el.tagName === 'A') {
+            var digits = v.replace(/[^0-9]/g, '');
+            el.setAttribute('href', k === 'whatsapp' ? ('https://wa.me/' + digits) : el.getAttribute('href'));
+            if (el.textContent.trim()) el.textContent = el.textContent;
+          } else { el.textContent = v; }
+        }
+      });
+    } catch(e) {}
+  }
+  setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
+  setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -998,7 +1115,11 @@ window.WZDB = (function(){
         btn('oact--wait', 'مستني صاحب الشغل يحط سعر التوصيل', null);
       }
     } else if (cur.status === 'pending_payment') {
-      btn('oact--ok', 'أكمل الدفع', function(){ location.href = 'pay.html?id=' + encodeURIComponent(cur.id); });
+      // the stored method decides the destination: cash never goes to the transfer page
+      btn('oact--ok', (cur.method === 'cash' ? 'أكد الدفع كاش' : 'أكمل الدفع'), function(){
+        if (cur.method === 'cash') { location.href = 'track.html?id=' + encodeURIComponent(cur.id); return; }
+        location.href = 'pay.html?id=' + encodeURIComponent(cur.id);
+      });
       btn('oact--no', 'إلغاء الطلب', function(){ cancelOrder(); });
     } else if (cur.status === 'pending_transfer') {
       btn('oact--wait', 'مستني تأكيد التحويل', null);
