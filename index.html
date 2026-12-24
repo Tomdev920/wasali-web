@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta name="wasali-build" content="wz-2026-12-23-auth5-web">
+    <meta name="wasali-build" content="wz-2026-12-23-auth6-web">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>وصلي — تصميم الويب</title>
@@ -466,6 +466,7 @@ window.addEventListener('resize', fit);
     if (!submit || !idEl || !passEl) { return; }
 
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    window.wzSB = sb;
 
     var msg = document.createElement('p');
     msg.setAttribute('dir', 'rtl');
@@ -554,34 +555,61 @@ window.addEventListener('resize', fit);
 
 
 <script>
-/* بعد نجاح الدخول: ودّي المستخدم على الصفحة اللي كان عايزها، والأدمن على لوحة التحكم */
+/* بعد نجاح الدخول: ودّي المستخدم على الصفحة اللي كان عايزها، والأدمن على لوحة التحكم.
+   لو قراءة الدور فشلت، بنقف مكاننا ونقول السبب — مفيش تحويل صامت لأي صفحة. */
 (function(){
   var seen = false;
-  function key(){ for (var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if (k && k.indexOf('-auth-token')!==-1) return k; } return ''; }
+  function note(text){
+    var box = document.getElementById('wz-landing-note');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'wz-landing-note';
+      box.setAttribute('dir', 'rtl');
+      box.style.cssText = 'margin:12px auto 0;max-width:420px;padding:12px 14px;border-radius:14px;background:#FFF4EC;border:1px solid #F6C6AE;color:#8A3B12;font-size:13px;font-weight:800;line-height:1.8;text-align:center';
+      var host = document.querySelector('.wz-card, .wa-card, main, body');
+      if (host) host.appendChild(box);
+    }
+    box.textContent = text;
+    if (!box.querySelector('button')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'حاول تاني';
+      b.style.cssText = 'display:block;margin:10px auto 0;padding:10px 18px;border-radius:12px;border:0;background:#FC6C3C;color:#fff;font:inherit;font-weight:800;cursor:pointer';
+      b.addEventListener('click', function(){ location.reload(); });
+      box.appendChild(b);
+    }
+    box.style.display = '';
+  }
+  function target(nx){
+    if (!nx) return '';
+    if (!/^[a-z0-9_.-]+\.html$/i.test(nx)) return '';
+    if (nx.toLowerCase() === 'index.html') return '';
+    if (nx.toLowerCase() === 'admin.html') return '';   // admin is decided by the role, never by a URL
+    return nx;
+  }
   function go(){
-    var k = key(); if (!k || seen) return;
-    seen = true;
+    if (seen) return;
     var nx = ''; try { nx = new URLSearchParams(location.search).get('next') || ''; } catch(e){}
-    if (/^[a-z0-9_.-]+\.html/i.test(nx) && nx.toLowerCase() !== 'admin.html') { location.replace(nx); return; }
-    try {
-      var v = JSON.parse(localStorage.getItem(k) || 'null');
-      var id = v && v.user && v.user.id;
-      if (!id || !window.supabase) { location.replace('home.html'); return; }
-      var SB = 'https://ujqfrnwrjytbzgaufjmj.supabase.co';
-      var KEY = 'sb_publishable_02_oQzbVaGuwcjcVIrEikQ_9LYFG_FB';
-      var tok = (v && (v.access_token || (v.currentSession && v.currentSession.access_token))) || '';
-      fetch(SB + '/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(id), {
-        headers: { apikey: KEY, Authorization: 'Bearer ' + tok }
-      }).then(function(res){ return res.ok ? res.json() : []; })
-        .then(function(rows){
-          var role = rows && rows[0] ? String(rows[0].role || '').toLowerCase() : '';
-          location.replace(role === 'admin' ? 'admin.html' : 'home.html');
-        }, function(){ location.replace('home.html'); });
-    } catch(e){ location.replace('home.html'); }
+    var want = target(nx);
+    var sb = window.wzSB;
+    if (!sb) { note('الصفحة لسه بتحمّل. استنى ثانية واضغط «حاول تاني».'); return; }
+    sb.auth.getSession().then(function(res){
+      var sess = res && res.data && res.data.session;
+      if (!sess || !sess.user) return;      // still signed out: stay on the login form
+      seen = true;
+      var uid = sess.user.id;
+      return sb.from('profiles').select('role').eq('id', uid).maybeSingle().then(function(q){
+        if (q && q.error) { seen = false; note('تعذر التحقق من نوع الحساب، حاول تاني.'); return; }
+        var role = q && q.data ? String(q.data.role || '').toLowerCase() : '';
+        if (want) { location.replace(want); return; }
+        if (role === 'admin') { location.replace('admin.html'); return; }
+        location.replace('home.html');
+      });
+    }).catch(function(){ seen = false; note('تعذر التحقق من نوع الحساب، حاول تاني.'); });
   }
   window.wzLanding = function(){ seen = false; go(); };
-  setInterval(function(){ if (key()) go(); }, 400);
-  window.addEventListener('storage', function(){ if (key()) go(); });
+  setInterval(function(){ if (window.wzSB) go(); }, 500);
+  window.addEventListener('storage', function(){ seen = false; go(); });
 })();
 </script>
 
