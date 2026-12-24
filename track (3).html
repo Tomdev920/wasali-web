@@ -361,6 +361,15 @@ img,svg{max-width:100%}
 .mapcard__top{position:absolute;inset-inline-end:14px;top:14px;z-index:500}
 .mapcard__top a{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;color:var(--navy);box-shadow:0 10px 22px rgba(20,15,40,.14)}
 .mapcard__top a svg{width:14px;height:14px;color:var(--orange)}
+.rail--dead{opacity:.45;filter:grayscale(1)}
+.pill-live.is-bad{background:#FDECEC;color:#B3261E;border-color:#F5C7C7}
+.pill-live.is-bad i{background:#B3261E}
+.rej__retry{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:var(--orange);text-decoration:underline}
+.appr{display:inline-block;margin-inline-start:8px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800}
+.appr--ok{background:#E8F8EE;color:#137A3F}
+.appr--wait{background:#FFF4E0;color:#8A5A00}
+.pick__row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #F5EBE4;border-radius:12px;margin-top:8px;text-decoration:none;color:var(--navy);font-weight:800;font-size:13px}
+.pick__row span{color:var(--grey);font-weight:700;font-size:12px}
 .mapcard__nopin{position:absolute;inset-inline-end:14px;top:52px;z-index:500;background:#fff;border-radius:10px;padding:7px 11px;font-size:11px;font-weight:700;color:#6B7280;box-shadow:0 6px 14px rgba(20,15,40,.10);max-width:70%}
 .mapcard__loc{position:absolute;inset-inline-start:14px;top:14px;z-index:500;display:flex;flex-direction:column;gap:8px}
 .mapcard__loc button{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--navy);box-shadow:0 10px 22px rgba(20,15,40,.14)}
@@ -728,6 +737,8 @@ window.WZDB = (function(){
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
+      approved: o.approved === true,
+      approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
       when: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -937,6 +948,7 @@ window.WZDB = (function(){
         if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
         else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
         else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (/not waiting for payment/i.test(m)) lastErrText = 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
         else if (code === '22023') lastErrText = m;
         else lastErrText = 'حصلت مشكلة، جرب تاني';
         lastErr = m;
@@ -964,10 +976,10 @@ window.WZDB = (function(){
   var O = {
     id: '', stateLabel: 'بنقرا الطلب…', headEta: '', banner: '', count: '', eta: '', price: '—', distance: '',
     steps: [
-      { label: 'تم الاستلام', time: '', icon: 'check',   state: 'todo' },
+      { label: 'تم الطلب', time: '', icon: 'check',   state: 'todo' },
       { label: 'بيتحضر',      time: '', icon: 'box',     state: 'todo' },
       { label: 'في الطريق',   time: '', icon: 'scooter', state: 'todo' },
-      { label: 'وصل',         time: '', icon: 'home',    state: 'todo' }
+      { label: 'تم التسليم', time: '', icon: 'home',    state: 'todo' }
     ],
     courier: { name: 'مفيش مندوب لسه', letter: '؟', rating: '—', reviews: '—', vehicle: 'هنبلغك أول ما مندوب يستلم', phone: '' },
     pay: { op: '—', num: '—' },
@@ -979,6 +991,25 @@ window.WZDB = (function(){
     if (box) box.hidden = false;
     var body = document.getElementById('trackBody');
     if (body) body.style.display = 'none';
+  }
+  function noOrder(){
+    var box = document.getElementById('pickOrder'); if (box) box.remove();
+    var body = document.getElementById('trackBody');
+    if (body) body.style.display = 'none';
+    var m = document.getElementById('notFound');
+    if (m) { m.hidden = false; var h = m.querySelector('h2'), p = m.querySelector('p');
+      if (h) h.textContent = 'مفيش طلب جاري';
+      if (p) p.textContent = 'مفيش طلب مفتوح على حسابك دلوقتي. اعمل طلب جديد وهو هيتتبع من هنا.'; }
+  }
+  function pickOrder(list){
+    var body = document.getElementById('trackBody');
+    if (body) body.style.display = 'none';
+    var host = document.getElementById('pickOrder');
+    if (!host) { host = document.createElement('section'); host.id = 'pickOrder'; host.className = 'card2'; (document.querySelector('main') || document.body).appendChild(host); }
+    host.innerHTML = '<h2 class="card2__h">اختار الطلب اللي عايز تتبعه</h2>' + list.map(function(x){
+      return '<a class="pick__row" href="track.html?id=' + encodeURIComponent(x.orderNo || x.id) + '">' +
+        '<b>#' + String(x.orderNo || '').replace(/^#?WS-/, '') + '</b><span>' + (x.title || 'طلب') + '</span></a>';
+    }).join('');
   }
   // the id comes from the link (?id=WS-1012); it was never defined, which threw and left the page on «بنقرا الطلب…»
   var qid = '';
@@ -992,9 +1023,18 @@ window.WZDB = (function(){
       var rows = list || [];
       var o = want ? rows.filter(function(x){
         return String(x.orderNo || '').toLowerCase().indexOf(want) !== -1 || x.uuid === qid;
-      })[0] : rows.filter(function(x){
-        return ['delivered','cancelled'].indexOf(x.dbStatus) === -1;
-      })[0];
+      })[0] : null;
+      if (!want) {
+        // no id in the URL: never guess. One active order -> go to it; otherwise make him choose.
+        var active = rows.filter(function(x){ return ['delivered','cancelled'].indexOf(x.dbStatus) === -1; });
+        if (active.length === 1) {
+          location.replace('track.html?id=' + encodeURIComponent(active[0].orderNo || active[0].id));
+          return;
+        }
+        if (!active.length) { noOrder(); return; }
+        pickOrder(active);
+        return;
+      }
       if (!o) { notFound(); return; }
       window.__wzOrder = o;
       var AR = function(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
@@ -1029,6 +1069,17 @@ window.WZDB = (function(){
       }
       t('orderId', '#' + O.id); t('footId', O.id);
       t('statePillT', O.stateLabel); h('headEta', 'الوصول المتوقع يتحدث مع موقع المندوب');
+      // approval badge: the customer can see why nothing moves
+      try {
+        var pillEl = document.getElementById('statePillT');
+        if (pillEl && pillEl.parentNode) {
+          var bd = document.getElementById('apprBadge');
+          if (!bd) { bd = document.createElement('span'); bd.id = 'apprBadge'; pillEl.parentNode.appendChild(bd); }
+          var ap = (o.approved === true) || o.dbStatus === 'confirmed';
+          bd.className = 'appr ' + (ap ? 'appr--ok' : 'appr--wait');
+          bd.textContent = ap ? 'معتمد' : 'مستني الموافقة';
+        }
+      } catch(e) {}
       t('bannerTxt', O.banner); t('bannerCount', '');
       t('priceV', O.price); t('sumPrice', O.price);
       t('courName', O.courier.name); t('courL', O.courier.letter);
@@ -1038,20 +1089,31 @@ window.WZDB = (function(){
       // no invented times or courier: the rail shows the states, the times stay empty until real events exist
       var raw = o.raw || {};
       var ARt = function(ts){ if (!ts) return ''; try { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch(e){ return ''; } };
-      var order = ['preparing', 'on_the_way', 'arrived', 'delivered'];
-      var cur = o.dbStatus === 'picked_up' ? 'preparing' : o.dbStatus;
-      var at = order.indexOf(cur);
+      // the rail has four nodes and the status maps to them explicitly; no array lookup that can slip by one
+      var STEP_OF = { pending_price: 0, awaiting_payment: 0, pending_transfer: 0, confirmed: 0,
+                      preparing: 1, picked_up: 1, on_the_way: 2, arrived: 3, delivered: 3,
+                      cancelled: -1, rejected: -1 };
+      var cur = o.dbStatus;
+      var at = STEP_OF[cur]; if (at == null) at = -1;
       O.steps = O.steps.map(function(st, i){
         var state = 'todo';
         if (at >= 0) state = i < at ? 'done' : (i === at ? 'now' : 'todo');
         if (cur === 'delivered') state = 'done';
-        var times = [ARt(raw.picked_up_at), ARt(raw.picked_up_at), ARt(raw.on_the_way_at), ARt(raw.delivered_at)];
+        var times = [ARt(raw.confirmed_at || raw.created_at), ARt(raw.preparing_at || raw.picked_up_at), ARt(raw.on_the_way_at), ARt(raw.arrived_at || raw.delivered_at)];
         return { label: st.label, time: times[i] || '', icon: st.icon, state: state };
       });
+      var railEl = document.querySelector('.rail');
+      if (railEl) railEl.className = 'rail' + ((o.dbStatus === 'rejected' || o.dbStatus === 'cancelled') ? ' rail--dead' : '');
       if (typeof renderRail === 'function') renderRail();
       // a rejected transfer: the reason comes from the proof row, and nothing here can be agreed to
       // the order row itself carries the rejection now: status + reason, no extra query
       try {
+        if (o.dbStatus === 'cancelled') {
+          t('statePillT', 'ملغي');
+          var sp2 = document.getElementById('statePill');
+          if (sp2) sp2.className = 'pill-live is-bad';
+          h('bannerTxt', 'حالة الطلب الآن: ملغي');
+        }
         if (o.dbStatus === 'rejected') {
           var rw2 = o.raw || {};
           var rb = document.getElementById('rejectedBox');
@@ -1059,6 +1121,13 @@ window.WZDB = (function(){
           ['agreeBtn', 'cancelBtn'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = 'none'; });
           t('statePillT', 'مرفوض');
           h('bannerTxt', 'حالة الطلب الآن: مرفوض');
+          var sp = document.getElementById('statePill');
+          if (sp) sp.className = 'pill-live is-bad';
+          if (rb) {
+            var on2 = String((o.orderNo || o.id) || '').replace(/^#/, '');
+            rb.innerHTML = '<b>الطلب مرفوض</b><span>' + (rw2.rejection_reason || 'التحويل مش مقبول') + '</span>' +
+                           '<a class="rej__retry" href="pay.html?id=' + encodeURIComponent(on2) + '">ارفع صورة تانية</a>';
+          }
         }
       } catch(e) {}
       // payment block: the method he chose, its wallet number from settings, and the exact amount
@@ -1180,6 +1249,14 @@ window.WZDB = (function(){
     agree.disabled = true;
     WZDB.confirmPrice(window.__wzOrder.uuid || window.__wzOrder.id).then(function(res){
       if (!res || !res.ok) { agree.disabled = false; say((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return; }
+      var stt = (res.data && (res.data.status || res.data.order_status)) || '';
+      var on = String((window.__wzOrder && (window.__wzOrder.orderNo || window.__wzOrder.id)) || '').replace(/^#/, '');
+      if (stt && stt !== 'confirmed') {
+        // online: the agreement is recorded, the order waits for the transfer
+        say('تم تسجيل موافقتك على السعر — كمّل الدفع');
+        setTimeout(function(){ location.href = 'pay.html?id=' + encodeURIComponent(on); }, 700);
+        return;
+      }
       agree.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>تم تأكيد السعر';
       agree.style.filter = 'saturate(.85)';
       say('تم تأكيد سعر التوصيل، المندوب مكمل ناحيتك');
