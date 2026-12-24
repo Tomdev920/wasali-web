@@ -939,6 +939,7 @@ window.WZDB = (function(){
         if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
         else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
         else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (/not waiting for payment/i.test(m)) lastErrText = 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
         else if (code === '22023') lastErrText = m;
         else lastErrText = 'حصلت مشكلة، جرب تاني';
         lastErr = m;
@@ -1210,6 +1211,17 @@ window.WZDB = (function(){
   var agree = document.getElementById('agreeBtn');
   if(agree) agree.addEventListener('click', function(){
     if (!window.WZDB || !window.__wzOrder) { say('محتاج نتصل بالسيرفر الأول'); return; }
+    // an online order must stay in awaiting_payment until the admin approves the transfer:
+    // agreeing is not a confirmation, so this branch writes no status. cash may confirm now.
+    var wo = window.__wzOrder || {};
+    var rawM = (wo.raw && wo.raw.payment_method) || wo.method || 'cash';
+    if (rawM !== 'cash') {
+      agree.disabled = true;
+      say('تمام، السعر متفق عليه — كمّل الدفع');
+      var on = String(wo.orderNo || wo.id || '').replace(/^#/, '');
+      setTimeout(function(){ location.href = 'pay.html?id=' + encodeURIComponent(on); }, 700);
+      return;
+    }
     agree.disabled = true;
     WZDB.confirmPrice(window.__wzOrder.uuid || window.__wzOrder.id).then(function(res){
       if (!res || !res.ok) { agree.disabled = false; say((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return; }
