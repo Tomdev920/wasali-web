@@ -157,7 +157,7 @@ h1,h2,h3,p{margin:0}
 .box input{flex:1 1 auto;min-width:0;border:0;outline:none;font:inherit;font-size:11.5px;color:#2A2B3D;background:none}
 .box input::placeholder{color:#B9AEA8}
 .locauto{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:#F4F6F8;color:#5B6470;font-size:9.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
-.locbtn{display:none;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:#FFF1E7;color:#C4562A;font-size:9.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
+.locbtn{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:#FFF1E7;color:#C4562A;font-size:9.5px;font-weight:800;flex:0 0 auto;white-space:nowrap}
 .locbtn svg{width:11px;height:11px}
 
 .pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -429,7 +429,7 @@ h1,h2,h3,p{margin:0}
   <div class="fields">
 <div class="f f--wide">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg>مكانك أو عنوان الاستلام</label>
-  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكانك بالتفصيل..." aria-label="مكانك أو عنوان الاستلام" required><span class="locauto" id="locAuto">بنحدد مكانك…</span></div>
+  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكانك بالتفصيل..." aria-label="مكانك أو عنوان الاستلام" required><span class="locauto" id="locAuto">بنحدد مكانك…</span><button class="locbtn" type="button" data-loc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v3.2M12 17.4v3.2M3.4 12h3.2M17.4 12h3.2"/></svg>حدد مكانك على الخريطة</button></div>
 </div>
 <div class="f ">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.8h9.6l-1.7 3.7 1.7 3.7H6"/></svg>علامة مميزة</label>
@@ -479,7 +479,7 @@ h1,h2,h3,p{margin:0}
   <div class="fields">
 <div class="f f--wide">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg>مكانك أو عنوان الاستلام</label>
-  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكانك بالتفصيل..." aria-label="مكانك أو عنوان الاستلام" required><span class="locauto" id="locAuto">بنحدد مكانك…</span></div>
+  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكانك بالتفصيل..." aria-label="مكانك أو عنوان الاستلام" required><span class="locauto" id="locAuto">بنحدد مكانك…</span><button class="locbtn" type="button" data-loc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v3.2M12 17.4v3.2M3.4 12h3.2M17.4 12h3.2"/></svg>حدد مكانك على الخريطة</button></div>
 </div>
 <div class="f ">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.8h9.6l-1.7 3.7 1.7 3.7H6"/></svg>علامة مميزة</label>
@@ -530,7 +530,7 @@ h1,h2,h3,p{margin:0}
   <div class="fields">
 <div class="f f--wide">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg>مكان الركوب</label>
-  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكان الركوب بالتفصيل..." aria-label="مكان الركوب" required><span class="locauto" id="locAuto">بنحدد مكانك…</span></div>
+  <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg><input type="text" placeholder="اكتب مكان الركوب بالتفصيل..." aria-label="مكان الركوب" required><span class="locauto" id="locAuto">بنحدد مكانك…</span><button class="locbtn" type="button" data-loc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v3.2M12 17.4v3.2M3.4 12h3.2M17.4 12h3.2"/></svg>حدد مكانك على الخريطة</button></div>
 </div>
 <div class="f ">
   <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.8h9.6l-1.7 3.7 1.7 3.7H6"/></svg>علامة مميزة</label>
@@ -617,6 +617,19 @@ h1,h2,h3,p{margin:0}
   </div>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="mapwrap" id="mapWrap" hidden>
+  <div class="mapbox" role="dialog" aria-modal="true" aria-label="تأكيد مكان الاستلام">
+    <p class="maptitle">أكّد مكان الاستلام على الخريطة</p>
+    <p class="maphint">حرّك الدبوس أو دوس على الخريطة لحد ما المكان يبقى صح.</p>
+    <div id="map" class="map"></div>
+    <p class="mapaddr" id="mapAddr">حدد مكانك على الخريطة</p>
+    <p class="mapacc" id="mapAcc"></p>
+    <div class="mapacts">
+      <button type="button" class="mapok" id="mapOk">الموقع صح</button>
+      <button type="button" class="mapno" id="mapNo">إلغاء</button>
+    </div>
+  </div>
+</div>
 <input type="hidden" id="pickLat"><input type="hidden" id="pickLng">
 <script>
 (function(){
@@ -640,6 +653,7 @@ h1,h2,h3,p{margin:0}
         var name = d && d.display_name ? String(d.display_name) : '';
         var parts = name.split(',').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 4);
         var txt = parts.length ? parts.join('، ') : 'الموقع متحدد على الخريطة';
+        if (window.WZDB && WZDB.addressText) txt = WZDB.addressText(txt);
         if (addrEl) addrEl.textContent = txt;
         var inp = document.querySelector('input[placeholder*="مكانك"], input[placeholder*="مكان الركوب"]');
         if (inp && !inp.value) inp.value = txt;
@@ -836,13 +850,6 @@ window.WZDB = (function(){
     if (!t) return 'الموقع متحدد على الخريطة';
     if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
     return t;
-  }
-  // the number alone: whole pounds print without a decimal part
-  function moneyNum(n){
-    if (n == null || n === '' || !isFinite(Number(n))) return '';
-    var v = Number(n);
-    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
-    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
   }
   // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
   function moneyText(n){
@@ -1250,8 +1257,12 @@ window.WZDB = (function(){
       if (!window.L) { addrEl.textContent = 'الخريطة مش محمّلة — اكتب العنوان بنفسك'; return; }
       var lastPos = null;
       try { lastPos = JSON.parse(localStorage.getItem('wz_last_pos') || 'null'); } catch(e) {}
-      var start = (lastPos && isFinite(lastPos.lat) && isFinite(lastPos.lng)) ? [lastPos.lat, lastPos.lng] : [26.82, 30.80];
-      var startZoom = lastPos ? 15 : 6;
+      // open on the current fix at street zoom when we have one, so the pin starts near the truth
+      var curLat = latIn && latIn.value !== '' ? Number(latIn.value) : null;
+      var curLng = lngIn && lngIn.value !== '' ? Number(lngIn.value) : null;
+      var hasCur = curLat !== null && curLng !== null && isFinite(curLat) && isFinite(curLng);
+      var start = hasCur ? [curLat, curLng] : ((lastPos && isFinite(lastPos.lat) && isFinite(lastPos.lng)) ? [lastPos.lat, lastPos.lng] : [26.82, 30.80]);
+      var startZoom = (hasCur || lastPos) ? 17 : 6;
       if (!map) {
         map = L.map('map', { zoomControl: true }).setView(start, startZoom);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
@@ -1262,6 +1273,8 @@ window.WZDB = (function(){
       // a real device fix or a deliberate tap creates one
       chosen = null;
       if (marker) { try { map.removeLayer(marker); } catch(e) {} marker = null; }
+      // a pin already on the order is a real pin: show it so he can correct rather than restart
+      if (hasCur) { setPin(curLat, curLng, true, null, true); }
       if (addrEl) addrEl.textContent = 'حدد مكانك على الخريطة';
       if (accEl) accEl.textContent = '';
       if (navigator.geolocation) {
