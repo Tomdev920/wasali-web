@@ -361,6 +361,8 @@ img,svg{max-width:100%}
 .mapcard__top{position:absolute;inset-inline-end:14px;top:14px;z-index:500}
 .mapcard__top a{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;color:var(--navy);box-shadow:0 10px 22px rgba(20,15,40,.14)}
 .mapcard__top a svg{width:14px;height:14px;color:var(--orange)}
+.rejbox{display:flex;flex-direction:column;gap:4px;margin:12px 18px 0;padding:12px 14px;border-radius:14px;background:#FDECEC;border:1px solid #F5C7C7;color:#8C1D18;font-size:12.5px;font-weight:700}
+.rejbox b{font-size:13.5px;font-weight:800;color:#B3261E}
 .rail--dead{opacity:.45;filter:grayscale(1)}
 .pill-live.is-bad{background:#FDECEC;color:#B3261E;border-color:#F5C7C7}
 .pill-live.is-bad i{background:#B3261E}
@@ -1075,9 +1077,15 @@ window.WZDB = (function(){
         if (pillEl && pillEl.parentNode) {
           var bd = document.getElementById('apprBadge');
           if (!bd) { bd = document.createElement('span'); bd.id = 'apprBadge'; pillEl.parentNode.appendChild(bd); }
-          var ap = (o.approved === true) || o.dbStatus === 'confirmed';
-          bd.className = 'appr ' + (ap ? 'appr--ok' : 'appr--wait');
-          bd.textContent = ap ? 'معتمد' : 'مستني الموافقة';
+          var LIVE = ['pending_price','awaiting_payment','pending_payment','pending_transfer',
+                      'confirmed','preparing','picked_up','on_the_way','arrived','delivered'];
+          if (LIVE.indexOf(o.dbStatus) === -1) { bd.style.display = 'none'; bd.textContent = ''; }
+          else {
+            var ap = (o.approved === true) || o.dbStatus === 'confirmed';
+            bd.style.display = '';
+            bd.className = 'appr ' + (ap ? 'appr--ok' : 'appr--wait');
+            bd.textContent = ap ? 'معتمد' : 'مستني الموافقة';
+          }
         }
       } catch(e) {}
       t('bannerTxt', O.banner); t('bannerCount', '');
@@ -1117,6 +1125,14 @@ window.WZDB = (function(){
         if (o.dbStatus === 'rejected') {
           var rw2 = o.raw || {};
           var rb = document.getElementById('rejectedBox');
+          if (!rb) {
+            rb = document.createElement('div');
+            rb.id = 'rejectedBox'; rb.className = 'rejbox';
+            var host0 = document.getElementById('statePill');
+            host0 = host0 ? (host0.closest('.thead') || host0.parentNode) : null;
+            if (host0 && host0.parentNode) host0.parentNode.insertBefore(rb, host0.nextSibling);
+            else (document.querySelector('main') || document.body).insertBefore(rb, (document.querySelector('main') || document.body).firstChild);
+          }
           if (rb) { rb.hidden = false; rb.textContent = 'الطلب مرفوض — ' + (rw2.rejection_reason || 'التحويل مش مقبول، جرب ترفع صورة تانية'); }
           ['agreeBtn', 'cancelBtn'].forEach(function(id){ var e = document.getElementById(id); if (e) e.style.display = 'none'; });
           t('statePillT', 'مرفوض');
@@ -1125,7 +1141,8 @@ window.WZDB = (function(){
           if (sp) sp.className = 'pill-live is-bad';
           if (rb) {
             var on2 = String((o.orderNo || o.id) || '').replace(/^#/, '');
-            rb.innerHTML = '<b>الطلب مرفوض</b><span>' + (rw2.rejection_reason || 'التحويل مش مقبول') + '</span>' +
+            var why2 = String(rw2.rejection_reason || '').trim();
+            rb.innerHTML = '<b>الطلب مرفوض</b><span>' + (why2 || 'من غير سبب مسجل') + '</span>' +
                            '<a class="rej__retry" href="pay.html?id=' + encodeURIComponent(on2) + '">ارفع صورة تانية</a>';
           }
         }
