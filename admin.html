@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-9">
+<meta name="wasali-build" content="wz-admin-2026-12-23-10">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -426,6 +426,19 @@ h1,h2,h3,p{margin:0}
   .aord__row{grid-template-columns:1fr}
 }
 
+.aord__hd{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;background:none;border:0;text-align:start;cursor:pointer}
+.aord__hd svg{width:18px;height:18px;color:var(--grey);flex:0 0 auto;margin-inline-start:auto;transition:transform .18s}
+.aord.is-open .aord__hd svg{transform:rotate(180deg)}
+.aord__name{font-size:13.5px;font-weight:800;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%}
+.aord__no{font-size:11px;font-weight:700;color:var(--grey);direction:ltr}
+.aord__pr{font-size:12px;font-weight:800;color:var(--orange);white-space:nowrap}
+.aord__body{display:none;margin-top:6px}
+.aord.is-open .aord__body{display:block}
+.aord__when{font-size:10.5px;color:var(--grey);font-weight:700;margin-inline-start:6px}
+.amen__out{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:40px;margin-top:6px;padding:9px 11px;border-radius:11px;border:1.4px solid #F1C9C2;background:#FFF7F5;color:#B3261E;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
+.amen__out:hover{background:#FFEDE9}
+
+
 /* ---- phone layout: one column, full-width cards, sidebar becomes a bottom bar */
 @media (max-width:719px){
   html,body{overflow-x:hidden}
@@ -467,6 +480,7 @@ h1,h2,h3,p{margin:0}
   .amen a svg{width:20px;height:20px}
   .amen a.is-on{background:#FFF4EC}
   .amen .amen__new{display:none}
+  .amen .amen__out{flex:0 0 auto;width:auto;margin:0;min-height:46px;padding:6px 10px;border:0;background:#FFF7F5;font-size:10.5px;white-space:nowrap}
   .aord{padding:12px;border-radius:14px}
   .aord input{min-height:44px;font-size:14px}
   .aord button{min-height:44px;font-size:13px}
@@ -554,6 +568,7 @@ h1,h2,h3,p{margin:0}
         <a href="#team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.4 19a5.6 5.6 0 0 1 11.2 0"/><path d="M16 6.4a3 3 0 0 1 0 5.6M17.6 19a5.4 5.4 0 0 0-1.8-4"/></svg>المندوبين</a>
         <a href="#reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>التقارير</a>
         <a href="#set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.6v2.2M12 18.2v2.2M4.6 12H6.8M17.2 12h2.2M6.8 6.8l1.6 1.6M15.6 15.6l1.6 1.6M17.2 6.8l-1.6 1.6M8.4 15.6l-1.6 1.6"/></svg>الإعدادات</a>
+        <button class="amen__out" id="signOut" type="button">تسجيل خروج</button>
       </aside>
 
       <div>
@@ -923,18 +938,35 @@ window.WZDB = (function(){
     txt('#newCount', ar(list.length));
     txt('#menuNew', ar(list.length) + ' طلبات جديدة');
     if (!list.length) { box.innerHTML = '<p class="aempty">مفيش طلبات مستنية سعر دلوقتي</p>'; return; }
-    box.innerHTML = list.map(function(o){
-      return '<div class="aord" data-id="' + o.id + '">' +
-        '<div class="aord__t"><span class="aord__chip aord__chip--' + (o.type || 'deliver') + '">' + (TYPE[o.type] || 'توصيل') + '</span>' +
-        '<span style="margin-inline-start:auto;font-size:10.5px;color:var(--grey);font-weight:700">' + (o.when || 'النهاردة') + '</span></div>' +
-        '<p class="aord__cust">' + (o.customer || 'عميل') + ' <span class="aord__ph">' + (o.phone || '') + '</span></p>' +
-        '<p class="aord__v" style="margin-top:4px">' + (o.title || '') + '</p>' +
-        '<div class="aord__row"><div><p class="aord__l">الاستلام</p><p class="aord__v">' + (o.from || '—') + '</p></div>' +
-        '<div><p class="aord__l">التسليم</p><p class="aord__v">' + (o.to || '—') + '</p></div></div>' +
-        '<div class="aord__send"><input class="aord__price" type="number" min="1" inputmode="numeric" placeholder="سعر التوصيل" aria-label="سعر التوصيل للطلب ' + o.id + '">' +
-        '<button class="aord__go" type="button" data-send="' + o.id + '">' + 'ابعت السعر للعميل' + '</button></div>' +
+    var openFirst = list.length > 1;
+    box.innerHTML = list.map(function(o, i){
+      var priceTxt = o.price ? ar(o.price) + ' ج' : 'مستني سعر';
+      return '<div class="aord' + (i === 0 ? ' is-open' : '') + '" data-id="' + o.id + '">' +
+        '<button class="aord__hd" type="button" data-tg="' + o.id + '" aria-expanded="' + (i === 0 ? 'true' : 'false') + '">' +
+          '<span class="aord__chip aord__chip--' + (o.type || 'deliver') + '">' + (TYPE[o.type] || 'توصيل') + '</span>' +
+          '<span class="aord__name">' + (o.customer || 'عميل') + '</span>' +
+          '<span class="aord__no">' + o.id + '</span>' +
+          '<span class="aord__pr">' + priceTxt + '</span>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+        '</button>' +
+        '<div class="aord__body">' +
+          '<p class="aord__cust">' + (o.customer || 'عميل') + ' <span class="aord__ph">' + (o.phone || '') + '</span>' +
+          '<span class="aord__when">' + (o.when || '') + '</span></p>' +
+          '<p class="aord__v" style="margin-top:4px">' + (o.title || '') + '</p>' +
+          '<div class="aord__row"><div><p class="aord__l">الاستلام</p><p class="aord__v">' + (o.from || '—') + '</p></div>' +
+          '<div><p class="aord__l">التسليم</p><p class="aord__v">' + (o.to || '—') + '</p></div></div>' +
+          '<div class="aord__send"><input class="aord__price" type="number" min="1" inputmode="numeric" placeholder="سعر التوصيل" aria-label="سعر التوصيل للطلب ' + o.id + '">' +
+          '<button class="aord__go" type="button" data-send="' + o.id + '">' + 'ابعت السعر للعميل' + '</button></div>' +
+        '</div>' +
       '</div>';
     }).join('');
+    $$('#orders [data-tg]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var card = b.closest('.aord');
+        var open = card.classList.toggle('is-open');
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    });
     $$('#orders [data-send]').forEach(function(b){
       b.addEventListener('click', function(){
         var card = b.closest('.aord');
@@ -1024,6 +1056,22 @@ window.WZDB = (function(){
 
   function paintAll(){ paintOrders(); paintPayments(); paintStats(); paintDrivers(); }
   paintAll();
+
+  // ---- sign out: end the Supabase session and go back to the login page
+  var outBtn = $('#signOut');
+  if (outBtn) outBtn.addEventListener('click', function(){
+    outBtn.disabled = true;
+    function done(){
+      try { for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('-auth-token') !== -1) localStorage.removeItem(k);
+      } } catch(e) {}
+      location.replace('index.html');
+    }
+    try {
+      if (window.WZDB && WZDB.sb) WZDB.sb.auth.signOut().then(done, done); else done();
+    } catch(e) { done(); }
+  });
 
   // menu tabs
   $$('.amen a').forEach(function(a){
