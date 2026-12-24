@@ -580,7 +580,7 @@ img,svg{max-width:100%}
           <span class="cour__av"><span id="courL">أ</span><i class="cour__on"></i></span>
           <div>
             <p class="cour__n" id="courName">مفيش مندوب لسه</p>
-            <p class="cour__m">★ <b id="courRate">—</b> (<span id="courRev">—</span> تقييم)</p>
+            <p class="cour__m" id="courMeta">لسه مفيش تقييمات</p>
           </div>
         </div>
         <p class="cour__v" id="courVeh">هنبلغك أول ما مندوب يستلم</p>
@@ -1188,7 +1188,7 @@ window.WZDB = (function(){
       // the pill and the state line read the database status, the same value the rail uses
       O.stateLabel = LBL[o.dbStatus] || LBL[o.status] || 'قيد التوصيل';
       O.banner = 'حالة الطلب الآن: ' + O.stateLabel;
-      if (o.price != null) { O.price = (WZDB.moneyNum ? WZDB.moneyNum(o.price) : AR(o.price)); }
+      if (o.price != null) { O.price = (WZDB.moneyNum ? WZDB.moneyNum(o.price) : AR((Math.round(Number(o.price)*100)%100===0) ? Math.round(Number(o.price)) : o.price)); }
       if (o.title) O.sum.title = o.title;
       if (o.from) O.sum.from = o.from;
       if (o.to) O.sum.to = o.to;
@@ -1201,7 +1201,7 @@ window.WZDB = (function(){
             var pr = await csb.from('profiles').select('full_name,phone').eq('id', o.courier).maybeSingle();
             if (pr && pr.data) {
               var nm = pr.data.full_name || 'مندوب';
-              O.courier = { name: nm, letter: nm.slice(0, 1), rating: '—', reviews: '—', vehicle: 'مندوب توصيل', phone: pr.data.phone || '' };
+              O.courier = { name: nm, letter: nm.slice(0, 1), rating: '—', reviews: '—', vehicle: 'مندوب توصيل', phone: (pr.data.phone || o.courier_phone || '') };
             }
           }
         } catch(e) {}
@@ -1209,7 +1209,7 @@ window.WZDB = (function(){
       if (!o.courier) {
         O.courier = { name: 'مفيش مندوب لسه', letter: '؟', rating: '—', reviews: '—', vehicle: 'هنبلغك أول ما مندوب يستلم', phone: '' };
       }
-      t('orderId', '#' + O.id); t('footId', O.id);
+      t('orderId', 'WS-' + O.id); t('footId', 'WS-' + O.id);
       t('statePillT', O.stateLabel); h('headEta', 'الوصول المتوقع يتحدث مع موقع المندوب');
       // approval badge: the customer can see why nothing moves
       try {
@@ -1239,7 +1239,7 @@ window.WZDB = (function(){
       if (document.getElementById('priceV')) document.getElementById('priceV').textContent = (O.price || '—');
       if (document.getElementById('sumPrice')) document.getElementById('sumPrice').textContent = (O.price || '—');
       t('courName', O.courier.name); t('courL', O.courier.letter);
-      t('courRate', O.courier.rating); t('courRev', O.courier.reviews); t('courVeh', O.courier.vehicle);
+      paintRating(O.courier.rating, O.courier.reviews); t('courVeh', O.courier.vehicle);
       t('sumTitle', O.sum.title); t('sumType', O.sum.type);
       t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
       // no invented times or courier: the rail shows the states, the times stay empty until real events exist
@@ -1333,8 +1333,19 @@ window.WZDB = (function(){
 
   function t(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; }
   function h(id, v){ var e = document.getElementById(id); if(e) e.innerHTML = v; }
+  // a rating is 0-5 with a review count, or a plain sentence: never a row of dashes
+  function paintRating(rate, reviews){
+    var el = document.getElementById('courMeta'); if(!el) return;
+    var r = Number(String(rate == null ? '' : rate).replace(/[^0-9.]/g, ''));
+    var n = Number(String(reviews == null ? '' : reviews).replace(/[^0-9]/g, ''));
+    if (!isFinite(r) || r <= 0 || String(rate).trim() === '—') { el.textContent = 'لسه مفيش تقييمات'; return; }
+    if (r > 5) r = r / (r > 10 ? 2 : 1);
+    if (r > 5) r = 5;
+    var shown = (Math.round(r * 10) / 10).toString().replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+    el.textContent = '★ ' + shown + (n > 0 ? ' (' + String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }) + ' تقييم)' : ' (لسه من غير مراجعات)');
+  }
 
-  t('orderId', '#' + O.id); t('footId', O.id);
+  t('orderId', 'WS-' + O.id); t('footId', 'WS-' + O.id);
   t('statePillT', O.stateLabel); h('headEta', O.headEta);
   t('bannerTxt', O.banner); t('bannerCount', O.count); t('bannerEta', O.eta);
   (function(){ var v = (O.price && /[0-9٠-٩]/.test(String(O.price))) ? O.price : '—'; t('priceV', v); t('sumPrice', v); })();
@@ -1346,8 +1357,9 @@ window.WZDB = (function(){
   t('sumTitle', O.sum.title); t('sumType', O.sum.type);
   t('sumFrom', O.sum.from); t('sumTo', O.sum.to); t('sumPhone', O.sum.phone);
   var call = document.getElementById('callBtn'), wa = document.getElementById('waBtn');
-  if(call) call.href = 'tel:+' + O.courier.phone;
-  if(wa) wa.href = 'https://wa.me/' + O.courier.phone;
+  var cph = String(O.courier.phone || '').replace(/[^0-9]/g, '');
+  if(call){ if(cph){ call.href = 'tel:+' + cph; call.style.display = ''; } else { call.style.display = 'none'; } }
+  if(wa){ if(cph){ wa.href = 'https://wa.me/' + cph; wa.style.display = ''; } else { wa.style.display = 'none'; } }
 
   var ICONS = { check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>', box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 20 7.6v8.8L12 20.6 4 16.4V7.6z"/><path d="M4 7.6 12 11.8l8-4.2M12 11.8v8.8"/></svg>', scooter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.4" cy="17.3" r="2.7"/><circle cx="18.6" cy="17.3" r="2.7"/><path d="M8.2 17.3h4.4l1.9-7.5h-1.2"/><path d="M14.6 9.8h2.4l1.6 7.5"/><path d="M6.1 13.9h3.5l1.4 3.4"/><path d="M15.6 8.2h3.2"/></svg>', home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 3.8l8 6.6V20a1 1 0 0 1-1 1h-4.2v-6.2H9.2V21H5a1 1 0 0 1-1-1z"/></svg>' };
   var rail = document.getElementById('rail');
