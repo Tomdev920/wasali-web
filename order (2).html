@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="wasali-build" content="wz-order-2026-12-23-o19">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلب جديد</title>
@@ -664,7 +667,15 @@ window.WZ = (function(){
     write(l); return out;
   }
   function setStatus(id, s, extra){ return patch(id, Object.assign({status:s}, extra||{})); }
-  function next(id){ var o=get(id); if(!o) return 'orders.html'; return o.status==='pending_payment' ? ('pay.html?id='+o.id) : 'orders.html'; }
+  // one place decides where an order goes next: the stored method, never just the status
+  function next(id){
+    var o = get(id); if (!o) return 'orders.html';
+    var m = (o.method || (o.raw && o.raw.payment_method) || '');
+    var no = String(o.orderNo || o.id || '').replace(/^#/, '');
+    if (m === 'cash') return 'track.html?id=' + encodeURIComponent(no);
+    if (m === 'etisalat' || m === 'vodafone' || m === 'instapay') return 'pay.html?id=' + encodeURIComponent(no);
+    return 'orders.html';
+  }
   return {KEY:KEY, LABEL:LABEL, TONE:TONE, all:all, get:get, create:create, patch:patch, setStatus:setStatus, next:next,
           label:function(s){ return LABEL[s]||LABEL.draft; }, tone:function(s){ return TONE[s]||'grey'; }};
 })();
@@ -759,6 +770,54 @@ window.WZDB = (function(){
     return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
   }
 
+  // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  // every internal link carries the build version, so a deploy always gets a fresh URL
+  function vurl(u){
+    if (!u || /^(https?:|tel:|mailto:|#)/.test(u)) return u;
+    var b = window.WZ_BUILD || '';
+    if (!b) { var m = document.querySelector('meta[name="wasali-build"]'); b = m ? (m.getAttribute('content') || '') : ''; }
+    if (!b) return u;
+    return u + (u.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(b);
+  }
+  function versionLinks(){
+    try {
+      var as = document.querySelectorAll('a[href]');
+      for (var i = 0; i < as.length; i++) {
+        var h = as[i].getAttribute('href');
+        if (!h || /^(https?:|tel:|mailto:|#)/.test(h) || /[?&]v=/.test(h)) continue;
+        if (!/\.html(\?|$)/.test(h)) continue;
+        as[i].setAttribute('href', vurl(h));
+      }
+    } catch(e) {}
+  }
+  // one place decides how an address is shown: never a bare coordinate pair
+  function addressText(v){
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return 'الموقع متحدد على الخريطة';
+    if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
+    return t;
+  }
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+  }
+  // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
+  function moneyText(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var d = String(Math.round(Number(n) * 100) / 100).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+    return '<bdi dir="rtl">' + d + ' ج.م</bdi>';
+  }
+  function fixPair(la, ln){
+    var a = (la == null || la === '') ? null : Number(la);
+    var b = (ln == null || ln === '') ? null : Number(ln);
+    if (a === null || b === null || !isFinite(a) || !isFinite(b)) return { lat: null, lng: null };
+    if (Math.abs(a) > 90) return { lat: b, lng: a };          // obvious transposition
+    if (a > b && a > 22 && a < 32 && b > 22 && b < 32) return { lat: b, lng: a };  // Egypt heuristic
+    return { lat: a, lng: b };
+  }
   function mapOrder(o){
     return {
       id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
@@ -766,17 +825,18 @@ window.WZDB = (function(){
       orderNo: o.order_no,
       type: o.kind,
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
-      from: o.pickup_address,
-      to: o.dropoff_address,
-      lat: o.pickup_lat, lng: o.pickup_lng,
-      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
+      from: addressText(o.pickup_address),
+      to: addressText(o.dropoff_address),
+      lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
+      toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
-      method: o.payment_method || 'cash',
+      method: o.payment_method || '',
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
       approved: o.approved === true,
+      priceAgreedAt: o.price_agreed_at || null,
       approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
@@ -1024,7 +1084,8 @@ window.WZDB = (function(){
   }
   setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
   setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  setTimeout(function(){ try { versionLinks(); } catch(e){} }, 600);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, vurl: vurl, versionLinks: versionLinks, moneyText: moneyText, moneyNum: moneyNum, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1106,6 +1167,7 @@ window.WZDB = (function(){
     if (!wrap) return;
     var addrEl = document.getElementById('mapAddr');
     var accEl = document.getElementById('mapAcc');
+    var accCircle = null;
     var okBtn = document.getElementById('mapOk');
     var noBtn = document.getElementById('mapNo');
     var latIn = document.getElementById('pickLat');
@@ -1121,10 +1183,10 @@ window.WZDB = (function(){
           if (id !== reqId) return;
           var name = d && d.display_name ? String(d.display_name) : '';
           var parts = name.split(',').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 4);
-          addrText = parts.length ? parts.join('، ') : (lat.toFixed(5) + ', ' + lng.toFixed(5));
+          addrText = parts.length ? parts.join('، ') : 'الموقع متحدد على الخريطة';
           addrEl.textContent = addrText;
         })
-        .catch(function(){ if (id === reqId) { addrText = lat.toFixed(5) + ', ' + lng.toFixed(5); addrEl.textContent = addrText; } });
+        .catch(function(){ if (id === reqId) { addrText = 'الموقع متحدد على الخريطة'; addrEl.textContent = addrText; } });
     }
     function setPin(lat, lng, recenter, acc, fromDevice){
       // a pin is only usable once it is real AND confirmed: a poor fix has to be dragged or accepted
@@ -1162,15 +1224,31 @@ window.WZDB = (function(){
       if (addrEl) addrEl.textContent = 'حدد مكانك على الخريطة';
       if (accEl) accEl.textContent = '';
       if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(function(pos){
-          var acc = Math.round(pos.coords.accuracy || 0);
-          try { localStorage.setItem('wz_last_pos', JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude })); } catch(e) {}
-          setPin(pos.coords.latitude, pos.coords.longitude, true, acc, true);
-        }, function(){
-          // refused or timed out: no pin, the map stays where it opened and he drops it himself
-          if (addrEl) addrEl.textContent = 'حدد مكانك على الخريطة — اضغط على مكان الاستلام';
-          say('مقدرناش نحدد موقعك، اضغط على الخريطة وحدد مكانك');
-        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        // collect fixes for up to 10s and keep the best one: the first fix on a desktop is often 200m+
+        var best = null, watchId = null, stopT = null;
+        function finish(){
+          if (watchId !== null) { try { navigator.geolocation.clearWatch(watchId); } catch(e) {} watchId = null; }
+          if (stopT) { clearTimeout(stopT); stopT = null; }
+          if (!best) {
+            if (addrEl) addrEl.textContent = 'حدد مكانك على الخريطة — اضغط على مكان الاستلام';
+            say('مقدرناش نحدد موقعك، اضغط على الخريطة وحدد مكانك');
+            return;
+          }
+          var acc = Math.round(best.coords.accuracy || 0);
+          try { localStorage.setItem('wz_last_pos', JSON.stringify({ lat: best.coords.latitude, lng: best.coords.longitude })); } catch(e) {}
+          setPin(best.coords.latitude, best.coords.longitude, true, acc, true);
+          if (map && acc) {
+            if (accCircle) { try { map.removeLayer(accCircle); } catch(e) {} }
+            accCircle = L.circle([best.coords.latitude, best.coords.longitude], { radius: acc, color: '#FC6C3C', weight: 1, fillColor: '#FC6C3C', fillOpacity: .12 }).addTo(map);
+          }
+          if (map) map.setView([best.coords.latitude, best.coords.longitude], 17);
+          if (acc > 50 && say) say('دقة الموقع ضعيفة على الجهاز ده، اسحب الدبوس على مكانك');
+        }
+        watchId = navigator.geolocation.watchPosition(function(pos){
+          if (!best || (pos.coords.accuracy || 1e9) < (best.coords.accuracy || 1e9)) best = pos;
+          if (best && best.coords.accuracy && best.coords.accuracy <= 20) finish();
+        }, function(){ finish(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+        stopT = setTimeout(finish, 10000);
       }
     }
     function close(){ wrap.hidden = true; }
@@ -1186,7 +1264,7 @@ window.WZDB = (function(){
       if (!chosen || !target) { say('حدد مكانك على الخريطة الأول'); return; }
       if (!chosen.confirmed && !window.confirm('الموقع مش دقيق (±' + chosen.accuracy + ' م). تحب تستخدمه زي ما هو؟')) return;
       chosen.confirmed = true;
-      target.value = addrText || (chosen.lat.toFixed(5) + ', ' + chosen.lng.toFixed(5));
+      target.value = addrText || 'الموقع متحدد على الخريطة';
       if (latIn) latIn.value = chosen.lat;
       if (lngIn) lngIn.value = chosen.lng;
       try { target.dispatchEvent(new Event('input')); } catch(e) {}
