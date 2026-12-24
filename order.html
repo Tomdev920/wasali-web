@@ -636,7 +636,22 @@ h1,h2,h3,p{margin:0}
   var lat = document.getElementById('pickLat'), lng = document.getElementById('pickLng');
   var tag = document.getElementById('locAuto');
   var addrEl = document.getElementById('pickAddrText');
+  var SKEY = 'wz_pick_default';
   function say2(msg){ var n = document.getElementById('notice'); if (!n) return; n.textContent = msg; n.className = 'notice is-on'; }
+  function fill(la, ln, txt){
+    lat.value = la; lng.value = ln;
+    if (txt && addrEl) addrEl.textContent = txt;
+    var inp = document.querySelector('input[placeholder*="مكانك"], input[placeholder*="مكان الركوب"]');
+    if (inp && txt && !inp.value) inp.value = txt;
+  }
+  // a saved pickup point wins over the browser's guess: it is set once and reused
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch(e) {}
+  if (saved && isFinite(saved.lat) && isFinite(saved.lng)) {
+    fill(saved.lat, saved.lng, saved.addr || '');
+    if (tag) tag.textContent = 'مكان الاستلام المحفوظ';
+    return;
+  }
   if (!navigator.geolocation) { if (tag) tag.textContent = 'الجهاز مش بيدعم تحديد الموقع'; return; }
   if (tag) tag.textContent = 'بنحدد مكانك…';
   var best = null, wid = null, stop = null;
@@ -644,9 +659,9 @@ h1,h2,h3,p{margin:0}
     if (wid !== null) { try { navigator.geolocation.clearWatch(wid); } catch(e) {} wid = null; }
     if (stop) { clearTimeout(stop); stop = null; }
     if (!best) { if (tag) tag.textContent = 'محتاج تسمح بالوصول للموقع'; say2('لازم تسمح بالوصول للموقع عشان نعرف مكان الاستلام'); return; }
-    lat.value = best.coords.latitude; lng.value = best.coords.longitude;
-    if (tag) tag.textContent = 'اتحدد مكانك تلقائيًا';
+    var acc = Math.round(best.coords.accuracy || 0);
     var la = best.coords.latitude, ln = best.coords.longitude;
+    if (tag) tag.textContent = acc > 200 ? ('دقة ضعيفة ±' + acc + ' م — حدد مكانك من الخريطة') : 'اتحدد مكانك تلقائيًا';
     fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + la + '&lon=' + ln + '&accept-language=ar')
       .then(function(r){ return r.json(); })
       .then(function(d){
@@ -654,11 +669,11 @@ h1,h2,h3,p{margin:0}
         var parts = name.split(',').map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 4);
         var txt = parts.length ? parts.join('، ') : 'الموقع متحدد على الخريطة';
         if (window.WZDB && WZDB.addressText) txt = WZDB.addressText(txt);
-        if (addrEl) addrEl.textContent = txt;
-        var inp = document.querySelector('input[placeholder*="مكانك"], input[placeholder*="مكان الركوب"]');
-        if (inp && !inp.value) inp.value = txt;
+        fill(la, ln, txt);
+        // only a decent fix becomes the saved default
+        if (acc && acc <= 200) { try { localStorage.setItem(SKEY, JSON.stringify({ lat: la, lng: ln, addr: txt })); } catch(e) {} }
       })
-      .catch(function(){ if (addrEl) addrEl.textContent = 'الموقع متحدد على الخريطة'; });
+      .catch(function(){ fill(la, ln, 'الموقع متحدد على الخريطة'); });
   }
   wid = navigator.geolocation.watchPosition(function(pos){
     if (!best || (pos.coords.accuracy || 1e9) < (best.coords.accuracy || 1e9)) best = pos;
@@ -1321,6 +1336,8 @@ window.WZDB = (function(){
       target.value = addrText || 'الموقع متحدد على الخريطة';
       if (latIn) latIn.value = chosen.lat;
       if (lngIn) lngIn.value = chosen.lng;
+      // the point he just confirmed becomes his saved default
+      try { localStorage.setItem('wz_pick_default', JSON.stringify({ lat: chosen.lat, lng: chosen.lng, addr: target.value })); } catch(e) {}
       try { target.dispatchEvent(new Event('input')); } catch(e) {}
       close();
       say('اتحدد مكان الاستلام: ' + target.value);
