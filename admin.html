@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-admin-2026-12-23-11">
+<meta name="wasali-build" content="wz-admin-2026-12-23-12">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — لوحة صاحب الشغل</title>
@@ -439,6 +439,18 @@ h1,h2,h3,p{margin:0}
 .amen__out:hover{background:#FFEDE9}
 
 
+.aadd{margin-top:10px}
+.aadd__tg{width:100%;min-height:44px;border-radius:12px;border:1.5px dashed #F3C9B4;background:#FFF9F5;color:#C2410C;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+.aadd__tg:hover{background:#FFF1E8}
+.aform{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid #F3E8E1;border-radius:14px;background:#FFFDFB}
+.aform label{display:block;font-size:11.5px;font-weight:800;color:var(--grey)}
+.aform input{display:block;width:100%;height:44px;margin-top:5px;border-radius:11px;border:1.5px solid #EEDFD6;background:#fff;padding:0 11px;font-size:14px;font-weight:700;color:var(--navy);font-family:inherit}
+.aform input:focus{outline:none;border-color:var(--orange)}
+.aform__hint{font-size:11px;color:var(--grey);font-weight:700;line-height:1.7}
+.aform__msg{font-size:12px;font-weight:800;min-height:16px;line-height:1.7}
+.aform__go{min-height:46px;border-radius:12px;background:var(--grad);color:#fff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+
+
 /* ---- phone layout: one column, full-width cards, sidebar becomes a bottom bar */
 @media (max-width:719px){
   html,body{overflow-x:hidden}
@@ -587,6 +599,35 @@ h1,h2,h3,p{margin:0}
         <section class="acard" id="team">
           <h2 class="acard__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.4 19a5.6 5.6 0 0 1 11.2 0"/><path d="M16 6.4a3 3 0 0 1 0 5.6M17.6 19a5.4 5.4 0 0 0-1.8-4"/></svg>المناديب</h2>
           <div id="drivers"><p class="aempty">بنحمّل المناديب…</p></div>
+          <div class="aadd">
+            <button class="aadd__tg" type="button" id="addCourierTg">+ إضافة مندوب</button>
+            <form class="aform" id="addCourier" hidden>
+              <label>الاسم<input name="full_name" type="text" autocomplete="off" required></label>
+              <label>رقم الموبايل<input name="phone" type="tel" inputmode="numeric" autocomplete="off" required></label>
+              <label>كود المندوب (اختياري)<input name="code" type="text" autocomplete="off" placeholder="WSL-DRV-01"></label>
+              <label>المركبة<input name="vehicle" type="text" autocomplete="off" placeholder="موتوسيكل"></label>
+              <label>الباسورد<input name="password" type="password" autocomplete="new-password" required minlength="6"></label>
+              <p class="aform__hint">المندوب بيدخل برقم الموبايل ده والباسورد اللي هتكتبه هنا.</p>
+              <p class="aform__msg" id="addCourierMsg"></p>
+              <button class="aform__go" type="submit">اعمل حساب المندوب</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="acard" id="customers">
+          <h2 class="acard__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.9 20.6c1.2-3.6 3.9-5.4 7.1-5.4s5.9 1.8 7.1 5.4"/></svg>العملاء</h2>
+          <div id="custs"><p class="aempty">بنحمّل العملاء…</p></div>
+          <div class="aadd">
+            <button class="aadd__tg" type="button" id="addCustTg">+ إضافة عميل</button>
+            <form class="aform" id="addCust" hidden>
+              <label>الاسم<input name="full_name" type="text" autocomplete="off" required></label>
+              <label>رقم الموبايل<input name="phone" type="tel" inputmode="numeric" autocomplete="off" required></label>
+              <label>الباسورد<input name="password" type="password" autocomplete="new-password" required minlength="6"></label>
+              <p class="aform__hint">العميل بيدخل برقم الموبايل ده والباسورد اللي هتكتبه هنا.</p>
+              <p class="aform__msg" id="addCustMsg"></p>
+              <button class="aform__go" type="submit">اعمل حساب العميل</button>
+            </form>
+          </div>
         </section>
 
         <section class="acard" id="set">
@@ -655,6 +696,8 @@ window.WZDB = (function(){
   var sb = null;
   try { if (window.supabase && supabase.createClient) sb = supabase.createClient(URL, KEY); } catch(e) {}
   var cache = { user: null, role: 'customer' };
+  var lastErr = '';
+  function lastError(){ return lastErr; }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -727,8 +770,9 @@ window.WZDB = (function(){
       payment_method: o.method === 'etisalat' || o.method === 'instapay' || o.method === 'vodafone' ? o.method : 'cash',
       status: 'pending_price'
     };
+    lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) return null;
+    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
     return mapOrder(r.data);
   }
 
@@ -739,8 +783,9 @@ window.WZDB = (function(){
       var hit = list.filter(function(x){ return x.id === idOrUuid || x.orderNo === idOrUuid; })[0];
       if (!hit) return null; uuid = hit.uuid;
     }
+    lastErr = '';
     var r = await sb.from('orders').update(patch).eq('id', uuid).select().single();
-    if (r.error) return null;
+    if (r.error) { lastErr = r.error.message || 'update failed'; return null; }
     return mapOrder(r.data);
   }
   function setStatus(id, s, extra){ return update(id, Object.assign({ status: dbStatus(s) }, extra || {})); }
@@ -785,6 +830,26 @@ window.WZDB = (function(){
       });
     } catch(e){ return null; }
   }
+  async function customers(){
+    if (!sb) return null;
+    try {
+      var r = await sb.from('profiles').select('id, full_name, phone, created_at').eq('role', 'customer').order('created_at', { ascending: false }).limit(60);
+      if (r.error) return null;
+      return (r.data || []).map(function(p){ return { id: p.id, name: p.full_name || 'من غير اسم', phone: p.phone || '' }; });
+    } catch(e){ return null; }
+  }
+
+  // privileged account creation: a Postgres function that checks the caller is an admin
+  async function createAccount(payload){
+    if (!sb) return { ok: false, error: 'no client' };
+    lastErr = '';
+    try {
+      var r = await sb.rpc('admin_create_account', payload);
+      if (r.error) { lastErr = r.error.message || 'rpc failed'; return { ok: false, code: r.error.code || '', error: lastErr }; }
+      return { ok: true, data: r.data };
+    } catch(e) { lastErr = (e && e.message) || 'rpc failed'; return { ok: false, error: lastErr }; }
+  }
+
   async function favorites(){
     if (!sb) return null;
     var u = await me(); if (!u) return null;
@@ -805,7 +870,7 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1079,8 +1144,65 @@ window.WZDB = (function(){
     });
   }
 
-  function paintAll(){ paintOrders(); paintPayments(); paintStats(); paintDrivers(); }
+  function paintCustomers(){
+    var box = $('#custs'); if (!box) return;
+    if (!window.WZDB || !WZDB.customers) { box.innerHTML = '<p class="aempty">مفيش عملاء لسه</p>'; return; }
+    WZDB.customers().then(function(list){
+      if (!list) { box.innerHTML = '<p class="aempty">مش قادرين نجيب العملاء دلوقتي</p>'; return; }
+      if (!list.length) { box.innerHTML = '<p class="aempty">مفيش عملاء متسجلين لسه</p>'; return; }
+      box.innerHTML = list.map(function(c){
+        return '<div class="adrv"><span class="adrv__av">' + (c.name || 'ع').trim().charAt(0) + '</span>' +
+          '<span class="adrv__n">' + c.name + '</span>' +
+          '<span class="adrv__s adrv__s--off">' + (c.phone || 'بدون رقم') + '</span></div>';
+      }).join('');
+    });
+  }
+
+  // ---- create a real account (courier or customer) through the admin-only database function
+  function wireCreate(formId, msgId, tgId, role){
+    var form = $('#' + formId), msg = $('#' + msgId), tg = $('#' + tgId);
+    if (!form) return;
+    if (tg) tg.addEventListener('click', function(){
+      form.hidden = !form.hidden;
+      if (!form.hidden) { var f = form.querySelector('input'); if (f) f.focus(); }
+    });
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var val = function(n){ var el = form.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; };
+      var phone = val('phone').replace(/\s+/g, '');
+      var pass = val('password');
+      var name = val('full_name');
+      function say(t, ok){ if (msg) { msg.textContent = t; msg.style.color = ok ? '#12783F' : '#B3261E'; } }
+      if (!name) return say('اكتب الاسم', false);
+      if (!/^0?1[0-9]{9}$/.test(phone.replace(/^\+20/, '0'))) return say('رقم الموبايل مش مظبوط', false);
+      if (pass.length < 6) return say('الباسورد لازم ٦ حروف على الأقل', false);
+      var payload = { p_role: role, p_full_name: name, p_phone: phone, p_password: pass };
+      if (role === 'courier') {
+        if (val('code')) payload.p_code = val('code');
+        if (val('vehicle')) payload.p_vehicle = val('vehicle');
+      }
+      say('بنعمل الحساب…', true);
+      WZDB.createAccount(payload).then(function(res){
+        if (!res.ok) {
+          var code = String(res.code || '');
+          var err = String(res.error || '');
+          if (code === '23505' || /already exists/i.test(err)) return say('في حساب بنفس رقم الموبايل ده بالفعل', false);
+          if (code === '22023') return say('البيانات ناقصة أو الباسورد أقل من ٦ حروف', false);
+          if (code === '403' || code === '42501' || /only an admin/i.test(err)) return say('الحساب ده مش صاحب الشغل، مش مسموح يعمل حسابات', false);
+          return say('مقدرناش نعمل الحساب — ' + err, false);
+        }
+        var d = res.data || {};
+        say('تم إنشاء الحساب: ' + (d.full_name || name) + (d.code ? ' — الكود ' + d.code : '') + '. يدخل برقم ' + (d.phone || phone) + ' والباسورد اللي كتبته.', true);
+        form.reset();
+        if (role === 'courier') paintDrivers(); else paintCustomers();
+      }, function(){ say('مشكلة في الاتصال — جرب تاني', false); });
+    });
+  }
+
+  function paintAll(){ paintOrders(); paintPayments(); paintStats(); paintDrivers(); paintCustomers(); }
   paintAll();
+  wireCreate('addCourier', 'addCourierMsg', 'addCourierTg', 'courier');
+  wireCreate('addCust', 'addCustMsg', 'addCustTg', 'customer');
 
   // ---- sign out: end the Supabase session and go back to the login page
   var outBtn = $('#signOut');
