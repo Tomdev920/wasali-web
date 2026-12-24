@@ -734,6 +734,35 @@ window.WZDB = (function(){
   var cache = { user: null, role: 'customer' };
   var lastErr = '';
   function lastError(){ return lastErr; }
+  // raw Postgres text never reaches the customer: map it, and keep the real one in the console
+  function dbErrorText(msg){
+    var m = String(msg || '');
+    if (/orders_customer_id_fkey|foreign key|violates foreign key/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    if (/duplicate key|23505/i.test(m)) return 'الطلب اتسجل خلاص، افتح «طلباتي»';
+    if (/row-level security|42501/i.test(m)) return 'الجلسة قديمة، سجّل خروج وادخل تاني';
+    return 'حصلت مشكلة، جرب تاني';
+  }
+  var lastErrText = '';
+  function lastErrorText(){ return lastErrText; }
+  // a token for a deleted account is still "valid": check the profiles row really exists
+  var guardDone = false;
+  async function guardSession(){
+    if (guardDone) return true;
+    guardDone = true;
+    try {
+      var c = sb || await ready; if (!c) return true;
+      var s = await c.auth.getSession();
+      var u = s && s.data && s.data.session && s.data.session.user;
+      if (!u) return true;
+      var p = await c.from('profiles').select('id').eq('id', u.id).maybeSingle();
+      if (!p || p.error || p.data) return true;      // an error is not proof the row is gone
+      try { await c.auth.signOut(); } catch(e){}
+      try { localStorage.removeItem('wz_session'); } catch(e){}
+      var here = (location.pathname.split('/').pop() || 'index.html');
+      if (here !== 'index.html' && here !== '') location.replace('index.html?stale=1');
+      return false;
+    } catch(e){ return true; }
+  }
   // DB status <-> page status
   var TO_DB = { pending_payment: 'awaiting_payment' };
   var TO_PAGE = { awaiting_payment: 'pending_payment' };
@@ -770,6 +799,8 @@ window.WZDB = (function(){
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
       from: o.pickup_address,
       to: o.dropoff_address,
+      lat: o.pickup_lat, lng: o.pickup_lng,
+      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
       customer: o.customer_name,
       phone: o.customer_phone,
       method: o.payment_method || 'cash',
@@ -819,7 +850,12 @@ window.WZDB = (function(){
     }
     lastErr = '';
     var r = await sb.from('orders').insert(row).select().single();
-    if (r.error) { lastErr = r.error.message || 'insert failed'; return null; }
+    if (r.error) {
+      console.error('[db] createOrder', r.error);
+      lastErr = r.error.message || 'insert failed';
+      lastErrText = dbErrorText(lastErr);
+      return null;
+    }
     return mapOrder(r.data);
   }
 
@@ -967,7 +1003,34 @@ window.WZDB = (function(){
     return !r.error;
   }
 
-  return { sb: sb, lastError: lastError, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  // the price-agree write belongs to the RPC, not a raw update: it enforces the state machine
+  async function confirmPrice(orderUuid){
+    var c = sb || await ready;
+    lastErr = ''; lastErrText = '';
+    if (!c) { lastErrText = 'مفيش اتصال'; return { ok: false, error: lastErrText }; }
+    try {
+      var r = await c.rpc('customer_confirm_price', { p_order_id: orderUuid });
+      if (r.error) {
+        console.error('[db] confirmPrice', r.error);
+        var m = String(r.error.message || ''), code = String(r.error.code || '');
+        if (code === '42501' || /does not belong to you/i.test(m)) lastErrText = 'الطلب ده مش بتاعك';
+        else if (/price has not been set/i.test(m)) lastErrText = 'السعر لسه متحددش';
+        else if (/not waiting for your confirmation/i.test(m)) lastErrText = 'الطلب مش مستني موافقتك دلوقتي';
+        else if (/not waiting for payment/i.test(m)) lastErrText = 'الطلب مش مستني دفع دلوقتي — حالته اتغيرت';
+        else if (code === '22023') lastErrText = m;
+        else lastErrText = 'حصلت مشكلة، جرب تاني';
+        lastErr = m;
+        return { ok: false, error: lastErrText };
+      }
+      return { ok: true, data: r.data };
+    } catch(e) {
+      console.error('[db] confirmPrice threw', e);
+      lastErrText = 'حصلت مشكلة، جرب تاني';
+      return { ok: false, error: lastErrText };
+    }
+  }
+  setTimeout(function(){ try { guardSession(); } catch(e){} }, 400);
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1226,7 +1289,21 @@ window.WZDB = (function(){
       b.addEventListener('click', function(){
         var oid = b.getAttribute('data-ok');
         if (DBLIST && window.WZDB) {
-          WZDB.setStatus(oid, 'confirmed').then(function(r){ toast(r ? 'اتأكد التحويل، المندوب هيتحرك' : 'مقدرناش نأكد، جرب تاني'); reload(); });
+          // approving the transfer is its own RPC: it moves the proof and the order together
+          var pf = PROOFS[oid];
+          if (!pf) { toast('مفيش صف تحويل للطلب ده'); return; }
+          b.disabled = true;
+          WZDB.sb.rpc('admin_approve_proof', { p_proof_id: pf.id }).then(function(r){
+            if (r.error) {
+              console.error('[db] admin_approve_proof', r.error);
+              var mm = String(r.error.message || '');
+              toast(r.error.code === '42501' ? 'الحساب ده مش أدمن' : ('مقدرناش نأكد التحويل — ' + (mm || 'جرب تاني')));
+              b.disabled = false;
+              return;
+            }
+            toast('اتأكد التحويل، المندوب هيتحرك');
+            loadProofs(); reload();
+          }, function(){ toast('مشكلة في الاتصال — جرب تاني'); b.disabled = false; });
         } else { if (window.WZ) WZ.setStatus(oid, 'confirmed'); toast('اتأكد التحويل'); paintAll(); }
       });
     });
