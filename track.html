@@ -1211,20 +1211,17 @@ window.WZDB = (function(){
   var agree = document.getElementById('agreeBtn');
   if(agree) agree.addEventListener('click', function(){
     if (!window.WZDB || !window.__wzOrder) { say('محتاج نتصل بالسيرفر الأول'); return; }
-    // an online order must stay in awaiting_payment until the admin approves the transfer:
-    // agreeing is not a confirmation, so this branch writes no status. cash may confirm now.
-    var wo = window.__wzOrder || {};
-    var rawM = (wo.raw && wo.raw.payment_method) || wo.method || 'cash';
-    if (rawM !== 'cash') {
-      agree.disabled = true;
-      say('تمام، السعر متفق عليه — كمّل الدفع');
-      var on = String(wo.orderNo || wo.id || '').replace(/^#/, '');
-      setTimeout(function(){ location.href = 'pay.html?id=' + encodeURIComponent(on); }, 700);
-      return;
-    }
     agree.disabled = true;
     WZDB.confirmPrice(window.__wzOrder.uuid || window.__wzOrder.id).then(function(res){
       if (!res || !res.ok) { agree.disabled = false; say((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return; }
+      var stt = (res.data && (res.data.status || res.data.order_status)) || '';
+      var on = String((window.__wzOrder && (window.__wzOrder.orderNo || window.__wzOrder.id)) || '').replace(/^#/, '');
+      if (stt && stt !== 'confirmed') {
+        // online: the agreement is recorded, the order waits for the transfer
+        say('تم تسجيل موافقتك على السعر — كمّل الدفع');
+        setTimeout(function(){ location.href = 'pay.html?id=' + encodeURIComponent(on); }, 700);
+        return;
+      }
       agree.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7"/></svg>تم تأكيد السعر';
       agree.style.filter = 'saturate(.85)';
       say('تم تأكيد سعر التوصيل، المندوب مكمل ناحيتك');
