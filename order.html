@@ -650,6 +650,7 @@ h1,h2,h3,p{margin:0}
 <input type="hidden" id="pickLat"><input type="hidden" id="pickLng">
 <script>
 (function(){
+  var SKEY = 'wz_last_pos';   // the key the map reads, so an automatic fix is reused without pressing anything
   var lat = document.getElementById('pickLat'), lng = document.getElementById('pickLng');
   var tag = document.getElementById('locAuto');
   var addrEl = document.getElementById('pickAddrText');
