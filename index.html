@@ -488,10 +488,19 @@ window.addEventListener('resize', fit);
         submit.disabled = on;
         submit.style.opacity = on ? '.65' : '';
     }
+    // one phone must map to exactly one address: normalise every form a person actually types
+    function phoneDigits(value) {
+        var d = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+        if (!d) { return ''; }
+        if (d.indexOf('00') === 0) { d = d.slice(2); }            // 0020...
+        if (d.length === 12 && d.indexOf('20') === 0) { d = '0' + d.slice(2); }  // +20 1091624233
+        if (d.length === 10 && d.charAt(0) === '1') { d = '0' + d; }             // 1091624233
+        return d;
+    }
     function emailFor(value) {
         var v = (value || '').trim();
         if (v.indexOf('@') > -1) { return v.toLowerCase(); }
-        var digits = v.replace(/[^0-9]/g, '');
+        var digits = phoneDigits(v);
         return digits ? digits + '@' + PHONE_DOMAIN : '';
     }
 
