@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta name="wasali-build" content="wz-2026-12-23-auth6-web">
+    <meta name="wasali-build" content="wz-2026-12-23-auth7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>وصلي — تصميم الويب</title>
@@ -514,13 +514,27 @@ window.addEventListener('resize', fit);
         busy(true);
         say('\u0644\u062d\u0637\u0629\u2026', true);
 
-        var req = (which === 'login')
-            ? sb.auth.signInWithPassword({ email: email, password: pass })
-            : sb.auth.signUp({
-                email: email,
-                password: pass,
-                options: { data: { full_name: fullName, phone: ident.indexOf('@') > -1 ? '' : ident } }
-            });
+        // a fresh sign-in must never inherit the previous session or cached copies
+        function wipe(){
+            try {
+                for (var i = localStorage.length - 1; i >= 0; i--) {
+                    var k = localStorage.key(i);
+                    if (!k) continue;
+                    if (k.indexOf('-auth-token') !== -1 || k.indexOf('wz_') === 0) localStorage.removeItem(k);
+                }
+            } catch (e) {}
+            try { sessionStorage.clear(); } catch (e) {}
+        }
+        var reset = sb.auth.signOut().then(wipe, wipe);
+        var req = reset.then(function () {
+            return (which === 'login')
+                ? sb.auth.signInWithPassword({ email: email, password: pass })
+                : sb.auth.signUp({
+                    email: email,
+                    password: pass,
+                    options: { data: { full_name: fullName, phone: ident.indexOf('@') > -1 ? '' : ident } }
+                });
+        });
 
         req.then(function (res) {
             if (res.error) {
@@ -603,6 +617,7 @@ window.addEventListener('resize', fit);
         var role = q && q.data ? String(q.data.role || '').toLowerCase() : '';
         if (want) { location.replace(want); return; }
         if (role === 'admin') { location.replace('admin.html'); return; }
+        if (role === 'courier') { location.replace('https://tomdev920.github.io/wasali-driver/driver.html'); return; }
         location.replace('home.html');
       });
     }).catch(function(){ seen = false; note('تعذر التحقق من نوع الحساب، حاول تاني.'); });

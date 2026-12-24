@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-home-2026-12-23-h14">
+<meta name="wasali-build" content="wz-home-2026-12-23-h15">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الرئيسية</title>
 <style>
@@ -745,7 +745,17 @@ window.WZDB = (function(){
 // the tracking card only appears when there is a real order behind it
 (function(){
   var card = document.getElementById('homeTrack');
-  if (!card || !window.WZDB) return;
+  if (!card) return;
+  var stepsBox = document.getElementById('homeSteps');
+  var goBtn = document.getElementById('homeTrackGo');
+  function noOrders(){
+    var sub = document.getElementById('homeTrackSub');
+    if (sub) sub.textContent = 'مفيش طلبات';
+    if (stepsBox) stepsBox.style.display = 'none';
+    if (goBtn) goBtn.style.display = 'none';
+    card.hidden = false;
+  }
+  if (!window.WZDB) return noOrders();
   var LBL = { pending_price:'مستني صاحب الشغل يحدد السعر', awaiting_payment:'مستني دفع سعر التوصيل',
               pending_payment:'مستني دفع سعر التوصيل', pending_transfer:'مستني تأكيد التحويل',
               confirmed:'مندوب في الطريق لاستلام الطلب', preparing:'الطلب اتحضر',
@@ -754,11 +764,13 @@ window.WZDB = (function(){
   var ORDER = ['preparing', 'on_the_way', 'arrived', 'delivered'];
   var ICONS = document.getElementById('homeSteps') ? document.getElementById('homeSteps').innerHTML : '';
   WZDB.orders().then(function(list){
-    if (!list || !list.length) return;
+    if (!list || !list.length) return noOrders();
     var live = list.filter(function(o){
       return ['pending_price','awaiting_payment','pending_payment','pending_transfer','confirmed','preparing','picked_up','on_the_way','arrived'].indexOf(o.dbStatus) !== -1;
     })[0];
-    if (!live) return;
+    if (!live) return noOrders();
+    if (stepsBox) stepsBox.style.display = '';
+    if (goBtn) goBtn.style.display = '';
     var sub = document.getElementById('homeTrackSub');
     if (sub) sub.textContent = 'حالة الطلب الآن: ' + (LBL[live.dbStatus] || live.dbStatus);
     var go = document.getElementById('homeTrackGo');
