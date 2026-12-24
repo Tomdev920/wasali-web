@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="wasali-build" content="wz-pay-2026-12-23-22">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
@@ -712,6 +715,26 @@ window.WZDB = (function(){
   }
 
   // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  // one place decides how an address is shown: never a bare coordinate pair
+  function addressText(v){
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return 'الموقع متحدد على الخريطة';
+    if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
+    return t;
+  }
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+  }
+  // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
+  function moneyText(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var d = String(Math.round(Number(n) * 100) / 100).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+    return '<bdi dir="rtl">' + d + ' ج.م</bdi>';
+  }
   function fixPair(la, ln){
     var a = (la == null || la === '') ? null : Number(la);
     var b = (ln == null || ln === '') ? null : Number(ln);
@@ -727,13 +750,13 @@ window.WZDB = (function(){
       orderNo: o.order_no,
       type: o.kind,
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
-      from: o.pickup_address,
-      to: o.dropoff_address,
+      from: addressText(o.pickup_address),
+      to: addressText(o.dropoff_address),
       lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
       toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
-      method: o.payment_method || 'cash',
+      method: o.payment_method || '',
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
@@ -986,7 +1009,7 @@ window.WZDB = (function(){
   }
   setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
   setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, moneyText: moneyText, moneyNum: moneyNum, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
@@ -1182,8 +1205,14 @@ window.WZDB = (function(){
     if (ban) ban.style.display = (stt === 'pay' || stt === 'agree' || stt === 'rejected') ? '' : 'none';
     show('.mtabs', formOn); show('.pgrid', formOn);
     show('#cashLink', stt === 'pay');
+    // the agree action stays available the whole time the order is unpaid, so a return visit
+    // always has a way forward; it disappears only once the payment is in
     var ag = document.getElementById('payAgree');
-    if (ag) ag.style.display = stt === 'agree' ? '' : 'none';
+    if (ag) {
+      var unpaid = (stt === 'agree' || stt === 'pay');
+      ag.style.display = unpaid ? '' : 'none';
+      ag.textContent = (stt === 'pay') ? 'موافق على السعر' : 'موافق على السعر — كمّل الدفع';
+    }
     var csh = document.getElementById('payCash');
     if (csh) {
       csh.style.display = stt === 'cash' ? '' : 'none';
@@ -1237,7 +1266,13 @@ window.WZDB = (function(){
     agBtn.disabled = true;
     WZDB.confirmPrice(order.uuid || order.id).then(function(res){
       agBtn.disabled = false;
-      if (!res || !res.ok) { toast((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return; }
+      if (!res || !res.ok) {
+        // approving twice is not an error: if the row already carries the agreement, carry on
+        if (order && (order.priceAgreedAt || (order.raw && order.raw.price_agreed_at))) {
+          paintOrder(); paintMethod(); gate(); return;
+        }
+        toast((res && res.error) || 'مقدرناش نسجل الموافقة، جرب تاني'); return;
+      }
       var stt2 = (res.data && res.data.status) || '';
       if (stt2 && stt2 !== 'awaiting_payment' && stt2 !== 'pending_payment' && stt2 !== 'rejected') {
         toast('تم تأكيد السعر — الدفع خلص');
