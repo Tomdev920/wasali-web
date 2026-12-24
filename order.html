@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-order-2026-12-23-o12">
+<meta name="wasali-build" content="wz-order-2026-12-23-o13">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلب جديد</title>
 <style>
@@ -853,14 +853,21 @@ window.WZ = (function(){
   var nav = document.getElementById('siteNav');
   var here = location.pathname.split('/').pop() || 'home.html';
 
-  if (role === 'admin') {
-    var hasDash = location.href.indexOf('wasali-driver') === -1;
-    if (hasDash && here !== 'admin.html') { location.replace('admin.html'); return; }
-  }
   if (!nav) return;
+  var onDash = here === 'admin.html';
+  var inDriverSite = location.href.indexOf('wasali-driver') !== -1;
   if (role === 'admin') {
-    nav.innerHTML = '<a href="admin.html"' + (here === 'admin.html' ? ' class="is-on" aria-current="page"' : '') + '>الطلبات</a>' +
-      '<a href="admin.html#pay">المدفوعات</a><a href="admin.html#team">المندوبين</a><a href="admin.html#set">الإعدادات</a>';
+    // an admin browses the customer pages like anyone else: the dashboard is one extra link,
+    // and the redirect to it happens once, at sign-in landing in index.html, never here.
+    if (onDash) {
+      nav.innerHTML = '<a href="admin.html" class="is-on" aria-current="page">الطلبات</a>' +
+        '<a href="admin.html#pay">المدفوعات</a><a href="admin.html#team">المندوبين</a><a href="admin.html#set">الإعدادات</a>';
+    } else if (!inDriverSite && !nav.querySelector('a[href="admin.html"]')) {
+      var dash = document.createElement('a');
+      dash.setAttribute('href', 'admin.html');
+      dash.textContent = 'لوحة صاحب الشغل';
+      nav.appendChild(dash);
+    }
   } else if (role === 'courier' || role === 'driver') {
     nav.innerHTML = '<a href="' + DRIVER_URL + '">طلباتي</a><a href="index.html">حسابي</a>';
   } else if (!who.email) {
