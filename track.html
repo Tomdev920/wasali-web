@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="wasali-build" content="wz-track-2026-12-23-20">
+<meta name="wasali-build" content="wz-track-2026-12-24-01">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -382,6 +382,23 @@ img,svg{max-width:100%}
 .mapcard__loc button svg{width:17px;height:17px}
 .mapcard__loc button:hover{color:var(--orange)}
 .leaflet-container{font-family:inherit}
+/* map strip under the map: one sentence per state, never an empty band */
+.mapfoot{background:#fff;border-top:1px solid #EFE6DE;padding:11px 16px 13px;display:flex;flex-direction:column;gap:6px}
+.mapfoot__row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mapfoot__eta{font-size:13px;font-weight:800;color:var(--navy);line-height:1.5}
+.mapfoot__route{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:var(--grad);color:#fff;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:800;text-decoration:none;box-shadow:0 10px 20px -12px rgba(244,82,12,.95)}
+.mapfoot__route[hidden]{display:none}
+.mapfoot__fresh{font-size:11.5px;font-weight:800;color:#8A5A00;background:#FFF4E0;border:1px solid #FBE3B8;border-radius:10px;padding:5px 10px;margin:0}
+.mapfoot__fresh.is-bad{color:#8C1D18;background:#FDECEC;border-color:#F5C7C7}
+.mapfoot__fresh[hidden]{display:none}
+.mapfoot__note{font-size:11.5px;font-weight:700;color:#6B7280;margin:0;line-height:1.6}
+.mapfoot__note[hidden]{display:none}
+.mapcard__empty{margin:0;padding:30px 18px;text-align:center;color:#6B7280;font-weight:800;font-size:13px}
+.mpin{display:flex;flex-direction:column;align-items:center;gap:2px}
+.mpin .pin{transition:transform .35s ease}
+.mpin-wrap{background:none;border:0}
+.banner__c[hidden]{display:none}
+
 .pin{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid #FC6C3C;color:#FC6C3C;box-shadow:0 8px 18px rgba(20,15,40,.22)}
 .pin svg{width:19px;height:19px}
 .pin--agent{background:#FC6C3C;color:#fff;border-color:#fff;width:44px;height:44px}
@@ -539,11 +556,19 @@ img,svg{max-width:100%}
         <button type="button" id="locateMe" aria-label="موقعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg></button>
       </div>
       <div id="map"></div>
+      <div class="mapfoot">
+        <div class="mapfoot__row">
+          <span class="mapfoot__eta" id="mapEta">بنستنى بيانات الطلب…</span>
+          <a class="mapfoot__route" id="routeMap" href="#" target="_blank" rel="noopener" hidden>المسار في جوجل مابس</a>
+        </div>
+        <p class="mapfoot__fresh" id="mapFresh" hidden></p>
+        <p class="mapfoot__note" id="mapNote" hidden></p>
+      </div>
     </div>
     <div class="rail" id="rail"></div>
 
     <div class="banner">
-      <p class="banner__l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-2.7 0-4.9 2.2-4.9 4.9 0 3.4 4.9 7.6 4.9 7.6s4.9-4.2 4.9-7.6c0-2.7-2.2-4.9-4.9-4.9z"/><circle cx="12" cy="8.4" r="1.7"/><path d="M3.2 17.6h3.4M11.2 17.6h2.4M18.4 17.6h2.4" stroke-dasharray="2.4 2.6"/><path d="M3.2 21h4.6M11.4 21h3.2M18.2 21h2.6" stroke-dasharray="2.4 2.6"/></svg><span id="bannerTxt">حالة الطلب الآن: المندوب في الطريق إليك</span><span class="banner__c" id="bannerCount">٢٠</span></p>
+      <p class="banner__l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-2.7 0-4.9 2.2-4.9 4.9 0 3.4 4.9 7.6 4.9 7.6s4.9-4.2 4.9-7.6c0-2.7-2.2-4.9-4.9-4.9z"/><circle cx="12" cy="8.4" r="1.7"/><path d="M3.2 17.6h3.4M11.2 17.6h2.4M18.4 17.6h2.4" stroke-dasharray="2.4 2.6"/><path d="M3.2 21h4.6M11.4 21h3.2M18.2 21h2.6" stroke-dasharray="2.4 2.6"/></svg><span id="bannerTxt">حالة الطلب الآن: المندوب في الطريق إليك</span><span class="banner__c" id="bannerCount" hidden></span></p>
       <p class="banner__r" id="bannerRow" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.1 2"/></svg><b id="bannerEta"></b></p>
     </div>
 
@@ -1203,6 +1228,13 @@ window.WZDB = (function(){
         }
       } catch(e) {}
       t('bannerTxt', O.banner); t('bannerCount', '');
+      try {
+        var bc0 = document.getElementById('bannerCount');
+        if (bc0) { bc0.textContent = ''; bc0.hidden = true; }
+        O.pts = { pickup: (o.lat != null && o.lng != null && isFinite(o.lat) && isFinite(o.lng)) ? [Number(o.lat), Number(o.lng)] : null,
+                  drop:   (o.toLat != null && o.toLng != null && isFinite(o.toLat) && isFinite(o.toLng)) ? [Number(o.toLat), Number(o.toLng)] : null };
+        if (window.WZMAP) WZMAP.setOrder(o, O.pts);
+      } catch(e) {}
       if (document.getElementById('priceV')) document.getElementById('priceV').textContent = (O.price || '—');
       if (document.getElementById('sumPrice')) document.getElementById('sumPrice').textContent = (O.price || '—');
       t('courName', O.courier.name); t('courL', O.courier.letter);
@@ -1328,60 +1360,246 @@ window.WZDB = (function(){
   }
   renderRail();
 
-  // map
-  var map = null;
-  var mapEl = document.getElementById('map');
-  var hasPts = !!(O.pts && O.pts.pickup && O.pts.drop);
-  if (mapEl && !hasPts) {
-    mapEl.style.height = 'auto';
-    mapEl.style.background = 'transparent';
-    mapEl.innerHTML = '<p style="margin:6px 0;color:#6B7280;font-weight:800;font-size:12.5px">الموقع مش متسجل على الطلب</p>';
-  }
-  try {
-  if(window.L && mapEl && hasPts){
-    var a = O.pts.pickup, b = O.pts.agent, c = O.pts.drop;
-    map = L.map('map', { zoomControl: false, scrollWheelZoom: true, attributionControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
-    function icon(kind, label){
-      var html = '<span class="pin pin--' + kind + '">' + (kind === 'agent' ? ICONS.scooter : (kind === 'drop' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 3.8l8 6.6V20a1 1 0 0 1-1 1h-4.2v-6.2H9.2V21H5a1 1 0 0 1-1-1z"/></svg>')) + '</span>' +
-                 (label ? '<span class="pin-label">' + label + '</span>' : '');
-      return L.divIcon({ html: '<div style="display:flex;flex-direction:column;align-items:center">' + html + '</div>', className: '', iconSize: [44, 58], iconAnchor: [22, 22] });
+  // ---- map + live courier tracking ------------------------------------------------------------
+  // The card used to hold a decorative image and a map that was never initialised: every path below
+  // either draws a real map from the order's own points or writes one sentence in its place.
+  var WZMAP = (function(){
+    var map = null, el = document.getElementById('map');
+    var mkPickup = null, mkDrop = null, mkCourier = null, guide = null;
+    var pts = { pickup: null, drop: null, courier: null };
+    var courierAt = 0, heading = null, speed = null;
+    var fitKey = '', etaText = '', etaSeq = 0, etaCache = {};
+    var poll = null, ch = null, watching = '';
+    var SCOOTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.4" cy="17.3" r="2.7"/><circle cx="18.6" cy="17.3" r="2.7"/><path d="M8.2 17.3h4.4l1.9-7.5h-1.2"/><path d="M14.6 9.8h2.4l1.6 7.5"/><path d="M6.1 13.9h3.5l1.4 3.4"/><path d="M15.6 8.2h3.2"/></svg>';
+    var HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 3.8l8 6.6V20a1 1 0 0 1-1 1h-4.2v-6.2H9.2V21H5a1 1 0 0 1-1-1z"/></svg>';
+    var DOT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 7-8 7-11.2a7 7 0 1 0-14 0c0 3.2 2.4 6.5 7 11.2z"/><circle cx="12" cy="9.9" r="2.5"/></svg>';
+    function ar(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+    function ok(p){ return !!(p && isFinite(p[0]) && isFinite(p[1]) && !(Number(p[0]) === 0 && Number(p[1]) === 0)); }
+    function $(id){ return document.getElementById(id); }
+    function stale(){ return !courierAt || (Date.now() - courierAt) > 120000; }
+    function ago(sec){
+      if (sec < 60) return ar(Math.round(sec)) + ' ثانية';
+      var m = Math.round(sec / 60);
+      return ar(m) + ' ' + (m <= 10 ? 'دقايق' : 'دقيقة');
     }
-    L.marker(a, { icon: icon('pickup', 'نقطة الاستلام') }).addTo(map).bindPopup(O.sum.from);
-    L.marker(b, { icon: icon('agent', 'المندوب هنا') }).addTo(map).bindPopup('المندوب يتحرك الآن');
-    L.marker(c, { icon: icon('drop', 'التسليم') }).addTo(map).bindPopup(O.sum.to);
-    L.polyline([a, b, c], { color: '#FC6C3C', weight: 5, opacity: 1, dashArray: '10 10', lineCap: 'round' }).addTo(map);
-    map.fitBounds(L.latLngBounds([a, b, c]).pad(0.35));
-    var zi = document.getElementById('zoomIn'), zo = document.getElementById('zoomOut'), lm = document.getElementById('locateMe');
-    if(zi) zi.addEventListener('click', function(){ map.zoomIn(); });
-    if(zo) zo.addEventListener('click', function(){ map.zoomOut(); });
-    if(lm) lm.addEventListener('click', function(){
-      if(!navigator.geolocation){ say('جهازك مش بيدعم تحديد الموقع'); return; }
-      say('بندور على موقعك...');
-      navigator.geolocation.getCurrentPosition(function(p){
-        var ll = [p.coords.latitude, p.coords.longitude];
-        L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#22B45E', fillOpacity: 1 }).addTo(map);
-        map.setView(ll, 15); say('دي حتة موقعك على الخريطة');
-      }, function(){ say('مقدرناش نحدد موقعك، فعّل الوصول للموقع من المتصفح'); }, { enableHighAccuracy: true, timeout: 10000 });
-    });
-    var om = document.getElementById('openMap');
-    if(om){
-      var wo = window.__wzOrder || {};
-      var hasPin = (wo.lat != null && wo.lng != null && wo.lat !== '' && wo.lng !== '');
-      if(hasPin){
-        om.href = 'https://www.google.com/maps?q=' + wo.lat + ',' + wo.lng;
-      } else {
-        // no pin on the order: a text search drops him on the wrong town, so do not offer it
-        om.removeAttribute('href'); om.style.display = 'none';
-        var np = document.getElementById('noPinNote');
-        if(np) np.hidden = false;
+    // the line under the map: it always says something, and it never invents a number
+    function paintEta(){
+      var m = $('mapEta'), txt = etaText;
+      if (txt && stale()) txt = 'آخر تقدير: ' + txt;
+      if (!txt) {
+        if (ok(pts.courier) && !ok(pts.drop)) txt = 'نقطة التسليم مش متسجلة — مفيش مسافة نحسبها';
+        else txt = ok(pts.courier) ? 'بنحسب الوقت المتبقي…' : 'في انتظار موقع المندوب على الخريطة';
+      }
+      if (m) m.textContent = txt;
+      var b = $('bannerEta'), row = $('bannerRow');
+      if (b) b.textContent = etaText ? txt : '';
+      if (row) row.hidden = !etaText;
+      var hd = $('headEta');
+      if (hd && etaText) hd.textContent = txt;
+    }
+    function paintFresh(){
+      var n = $('mapFresh');
+      if (!n) return;
+      var msg = '', bad = false;
+      if (courierAt) {
+        var age = Math.round((Date.now() - courierAt) / 1000);
+        if (age >= 120) { bad = true; msg = 'موقع المندوب مش بيتحدث — آخر تحديث من ' + ago(age); }
+        else if (speed != null && speed < 0.4 && age >= 25) { msg = 'المندوب واقف دلوقتي · آخر تحديث من ' + ago(age); }
+        else if (age >= 40) { msg = 'آخر تحديث من ' + ago(age); }
+      }
+      n.textContent = msg; n.hidden = !msg;
+      n.className = 'mapfoot__fresh' + (bad ? ' is-bad' : '');
+      paintEta();
+    }
+    function paintNote(){
+      var n = $('mapNote'); if (!n) return;
+      var hasP = ok(pts.pickup), hasD = ok(pts.drop), msg = '';
+      if (hasP && !hasD) msg = 'نقطة التسليم مش متسجلة على الطلب — الخريطة بتعرض الاستلام بس، ومفيش مسافة نحسبها';
+      else if (!hasP && hasD) msg = 'نقطة الاستلام مش متسجلة على الطلب — الخريطة بتعرض التسليم بس';
+      else if (!hasP && !hasD) msg = 'الموقع مش متسجل على الطلب — العنوان مكتوب تحت';
+      n.textContent = msg; n.hidden = !msg;
+    }
+    function paintRoute(){
+      var a = ok(pts.courier) ? pts.courier : (ok(pts.pickup) ? pts.pickup : null);
+      var b = ok(pts.drop) ? pts.drop : null;
+      var btn = $('routeMap'), om = $('openMap');
+      if (btn) {
+        if (a && b) { btn.hidden = false; btn.href = 'https://www.google.com/maps/dir/' + a[0] + ',' + a[1] + '/' + b[0] + ',' + b[1]; }
+        else { btn.hidden = true; btn.removeAttribute('href'); }
+      }
+      if (om) {
+        if (ok(pts.pickup)) { om.style.display = ''; om.href = 'https://www.google.com/maps?q=' + pts.pickup[0] + ',' + pts.pickup[1]; }
+        else { om.style.display = 'none'; om.removeAttribute('href'); }
       }
     }
-  }
-
-  } catch(e) { if (mapEl) mapEl.innerHTML = '<div style="height:100%;display:grid;place-items:center;color:#6B7280;font-weight:800;font-size:13px">الخريطة مش متاحة دلوقتي</div>'; }
+    function icon(kind, label, deg){
+      var inner = kind === 'agent' ? SCOOTER : (kind === 'drop' ? DOT : HOME);
+      var rot = (deg != null && isFinite(deg)) ? ' style="transform:rotate(' + Math.round(deg) + 'deg)"' : '';
+      var html = '<div class="mpin"><span class="pin pin--' + kind + '"' + rot + '>' + inner + '</span>' +
+                 (label ? '<span class="pin-label">' + label + '</span>' : '') + '</div>';
+      return L.divIcon({ html: html, className: 'mpin-wrap', iconSize: [46, 60], iconAnchor: [23, 23] });
+    }
+    function size(){ try { if (map) map.invalidateSize(); } catch(e){} }
+    function ensure(){
+      if (map) return map;
+      if (!el || !window.L) return null;
+      try {
+        map = L.map(el, { zoomControl: false, scrollWheelZoom: true, attributionControl: true });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+      } catch(e) { map = null; return null; }
+      // a container measured at zero height draws blank and never recovers: re-measure on every change
+      setTimeout(size, 60);
+      if (window.ResizeObserver) { try { new ResizeObserver(size).observe(el); } catch(e){} }
+      window.addEventListener('resize', size);
+      var zi = $('zoomIn'), zo = $('zoomOut'), lm = $('locateMe');
+      if (zi) zi.addEventListener('click', function(){ if (map) map.zoomIn(); });
+      if (zo) zo.addEventListener('click', function(){ if (map) map.zoomOut(); });
+      if (lm) lm.addEventListener('click', function(){
+        if (!navigator.geolocation) { say('جهازك مش بيدعم تحديد الموقع'); return; }
+        say('بندور على موقعك...');
+        navigator.geolocation.getCurrentPosition(function(p){
+          if (!map) return;
+          var ll = [p.coords.latitude, p.coords.longitude];
+          L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#22B45E', fillOpacity: 1 }).addTo(map);
+          map.setView(ll, 15); say('دي حتة موقعك على الخريطة');
+        }, function(){ say('مقدرناش نحدد موقعك، فعّل الوصول للموقع من المتصفح'); }, { enableHighAccuracy: true, timeout: 10000 });
+      });
+      return map;
+    }
+    function drawBase(){
+      if (!map) return;
+      if (ok(pts.pickup)) {
+        if (!mkPickup) mkPickup = L.marker(pts.pickup, { icon: icon('pickup', 'الاستلام') }).addTo(map);
+        else mkPickup.setLatLng(pts.pickup);
+      }
+      if (ok(pts.drop)) {
+        if (!mkDrop) mkDrop = L.marker(pts.drop, { icon: icon('drop', 'التسليم') }).addTo(map);
+        else mkDrop.setLatLng(pts.drop);
+      }
+      var line = [];
+      if (ok(pts.courier) && ok(pts.drop)) line = [pts.courier, pts.drop];
+      else if (ok(pts.pickup) && ok(pts.drop)) line = [pts.pickup, pts.drop];
+      if (line.length) {
+        if (!guide) guide = L.polyline(line, { color: '#FC6C3C', weight: 4, opacity: .95, dashArray: '9 9', lineCap: 'round' }).addTo(map);
+        else guide.setLatLngs(line);
+      } else if (guide) { guide.remove(); guide = null; }
+    }
+    function drawCourier(){
+      if (!map || !ok(pts.courier)) return;
+      var ic = icon('agent', 'المندوب', heading);
+      if (!mkCourier) { mkCourier = L.marker(pts.courier, { icon: ic, zIndexOffset: 500 }).addTo(map); mkCourier.bindPopup('موقع المندوب'); }
+      else { mkCourier.setLatLng(pts.courier); mkCourier.setIcon(ic); }
+    }
+    function fitBase(force){
+      if (!map) return;
+      var arr = [];
+      if (ok(pts.pickup)) arr.push(pts.pickup);
+      if (ok(pts.drop)) arr.push(pts.drop);
+      if (!arr.length) { if (ok(pts.courier)) map.setView(pts.courier, 15); return; }
+      var key = arr.map(function(p){ return Number(p[0]).toFixed(4) + ',' + Number(p[1]).toFixed(4); }).join('|');
+      if (!force && key === fitKey) return;
+      fitKey = key;
+      if (arr.length === 1) { map.setView(arr[0], 15); return; }
+      try { map.fitBounds(L.latLngBounds(arr).pad(0.28)); } catch(e) { map.setView(arr[0], 12); }
+    }
+    function follow(){
+      if (!map || !ok(pts.courier)) return;
+      try { map.panInside(pts.courier, { padding: [56, 56] }); } catch(e){}
+    }
+    function hav(a, b){
+      var R = 6371000, r = Math.PI / 180;
+      var dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+      var h = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+    // one seam: swap this URL for a Google Directions call when a key exists, nothing else changes
+    function leg(from, to){
+      var key = from[0].toFixed(4) + ',' + from[1].toFixed(4) + '>' + to[0].toFixed(4) + ',' + to[1].toFixed(4);
+      if (etaCache[key]) return Promise.resolve(etaCache[key]);
+      var url = 'https://router.project-osrm.org/route/v1/driving/' + from[1].toFixed(6) + ',' + from[0].toFixed(6) + ';' + to[1].toFixed(6) + ',' + to[0].toFixed(6) + '?overview=false&alternatives=false&steps=false';
+      return fetch(url, { mode: 'cors' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        var rt = j && j.routes && j.routes[0];
+        if (!rt || !isFinite(rt.duration) || !isFinite(rt.distance)) throw new Error('no route');
+        var o = { sec: rt.duration, m: rt.distance, src: 'route' };
+        etaCache[key] = o; return o;
+      }).catch(function(){
+        var d = hav(from, to);
+        var o = { sec: d / 1000 / 25 * 3600, m: d, src: 'line' };
+        etaCache[key] = o; return o;
+      });
+    }
+    function legText(o){
+      var min = Math.max(1, Math.round(o.sec / 60)), t;
+      if (min < 60) t = ar(min) + ' ' + (min <= 10 ? 'دقايق' : 'دقيقة');
+      else { var hh = Math.floor(min / 60), mm = min % 60; t = ar(hh) + ' ساعة' + (mm ? ' و' + ar(mm) + ' دقيقة' : ''); }
+      var d = ar(Math.round(o.m / 100) / 10) + ' كم';
+      return 'فاضل ' + t + ' · ' + d + (o.src === 'line' ? ' (خط مباشر)' : '');
+    }
+    function refreshEta(){
+      if (!ok(pts.courier) || !ok(pts.drop)) { etaText = ''; paintEta(); return; }
+      var my = ++etaSeq;
+      leg(pts.courier, pts.drop).then(function(o){
+        if (my !== etaSeq) return;
+        etaText = legText(o); paintEta(); paintFresh();
+      });
+    }
+    function apply(row){
+      if (!row) return;
+      var la = Number(row.lat), ln = Number(row.lng);
+      if (!isFinite(la) || !isFinite(ln)) return;
+      pts.courier = [la, ln];
+      var at = Date.parse(row.updated_at || '');
+      courierAt = isFinite(at) ? at : Date.now();
+      heading = (row.heading != null && isFinite(Number(row.heading))) ? Number(row.heading) : null;
+      speed = (row.speed != null && isFinite(Number(row.speed))) ? Number(row.speed) : null;
+      if (!ensure()) return;
+      drawBase(); drawCourier(); fitBase(false); follow();
+      refreshEta(); paintFresh(); paintRoute();
+    }
+    function watch(uuid){
+      if (!uuid || watching === uuid) return;
+      var c = window.WZDB && WZDB.sb;
+      if (!c) { var n = 0, t = setInterval(function(){ n++; if ((window.WZDB && WZDB.sb) || n > 12) { clearInterval(t); watch(uuid); } }, 800); return; }
+      watching = uuid;
+      var load = function(){
+        try {
+          c.from('courier_locations').select('*').eq('order_id', uuid).order('updated_at', { ascending: false }).limit(1)
+            .then(function(r){ if (r && r.data && r.data[0]) apply(r.data[0]); }, function(){});
+        } catch(e) {}
+      };
+      load();
+      try {
+        ch = c.channel('wzloc-' + String(uuid).slice(0, 8))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'courier_locations', filter: 'order_id=eq.' + uuid },
+              function(p){ apply(p && p['new'] ? p['new'] : null); })
+          .subscribe();
+      } catch(e) { ch = null; }
+      if (poll) clearInterval(poll);
+      // realtime can be switched off on the project: a slow read keeps the page honest instead of frozen
+      poll = setInterval(load, 25000);
+    }
+    function setOrder(o, p){
+      pts.pickup = ok(p && p.pickup) ? [Number(p.pickup[0]), Number(p.pickup[1])] : null;
+      pts.drop = ok(p && p.drop) ? [Number(p.drop[0]), Number(p.drop[1])] : null;
+      var loc = document.querySelector('.mapcard__loc');
+      if (!pts.pickup && !pts.drop) {
+        if (loc) loc.style.display = 'none';
+        if (el) { el.style.height = 'auto'; el.style.background = 'transparent'; el.innerHTML = '<p class="mapcard__empty">الموقع مش متسجل على الطلب — العنوان مكتوب تحت</p>'; }
+        etaText = ''; paintNote(); paintEta(); paintFresh(); paintRoute();
+        if (o && o.uuid) watch(o.uuid);
+        return;
+      }
+      if (loc) loc.style.display = '';
+      if (el) { el.style.height = ''; el.style.background = ''; if (!map) el.innerHTML = ''; }
+      if (!ensure()) { if (el) el.innerHTML = '<p class="mapcard__empty">الخريطة مش متاحة دلوقتي — العنوان مكتوب تحت</p>'; paintNote(); return; }
+      drawBase(); fitBase(true); size();
+      paintNote(); paintRoute(); paintEta(); paintFresh();
+      if (o && o.uuid) watch(o.uuid);
+    }
+    setInterval(function(){ paintFresh(); }, 20000);
+    return { setOrder: setOrder, apply: apply, size: size };
+  })();
+  window.WZMAP = WZMAP;
 
   // price agree: a real status write, the row decides
   var agree = document.getElementById('agreeBtn');
