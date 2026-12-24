@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="wasali-build" content="wz-track-2026-12-24-05">
+<meta name="wasali-build" content="wz-track-2026-12-24-06">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — تفاصيل الطلب</title>
 <style>
@@ -1550,7 +1550,7 @@ window.WZDB = (function(){
     }
     function sentence(o, kind){
       var approx = o.src === 'line' ? 'تقريبًا ' : '';
-      var kmTxt = ar(Math.round((o.m / 1000) * 10) / 10) + ' كم';
+      var kmTxt = o.m < 100 ? 'أقل من ١٠٠ متر' : (ar(Math.round((o.m / 1000) * 10) / 10) + ' كم');
       var minTxt;
       if (o.sec < 60) minTxt = 'أقل من دقيقة';
       else {
@@ -1561,7 +1561,7 @@ window.WZDB = (function(){
       return approx + 'المندوب فاضل له ' + kmTxt + ' / ' + minTxt + (kind === 'drop' ? ' ويوصل لك' : ' ويوصل للاستلام');
     }
     function legText(o){
-      if (o.sec < 60) return 'فاضل أقل من دقيقة · ' + ar(Math.round((o.m / 1000) * 10) / 10) + ' كم' + (o.src === 'line' ? ' (خط مباشر)' : '');
+      if (o.sec < 60) return 'فاضل أقل من دقيقة · ' + (o.m < 100 ? 'أقل من ١٠٠ متر' : ar(Math.round((o.m / 1000) * 10) / 10) + ' كم') + (o.src === 'line' ? ' (خط مباشر)' : '');
       var min = Math.max(1, Math.round(o.sec / 60)), t;
       if (min < 60) t = ar(min) + ' ' + (min <= 10 ? 'دقايق' : 'دقيقة');
       else { var hh = Math.floor(min / 60), mm = min % 60; t = ar(hh) + ' ساعة' + (mm ? ' و' + ar(mm) + ' دقيقة' : ''); }
