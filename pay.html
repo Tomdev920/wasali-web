@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-pay-2026-12-23-14">
+<meta name="wasali-build" content="wz-pay-2026-12-23-15">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الدفع</title>
 <style>
@@ -467,7 +467,7 @@ h1,h2,h3,p{margin:0}
         <h1 class="pay__t">الدفع</h1>
         <p class="pay__s">ادفع سعر التوصيل عشان المندوب يتحرك</p>
       </div>
-      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>طلب رقم <b id="payChip">#2847</b> • <span id="payChipPlace">القاهرة - مدينة نصر</span></span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8.2 12 4l8.4 4.2v7.6L12 20l-8.4-4.2z"/><path d="M3.6 8.2 12 12.4l8.4-4.2M12 12.4V20"/></svg>طلب رقم <b id="payChip">…</b> • <span id="payChipPlace">بنقرا الطلب…</span></span>
     </div>
 
     <div class="pban">
@@ -911,7 +911,8 @@ window.WZDB = (function(){
     vodafone: { label: 'فودافون كاش', key: 'vodafone', wallet: 'محفظة فودافون كاش' },
     instapay: { label: 'انستاباي', key: 'instapay', wallet: 'انستاباي' }
   };
-  var method = (order.method === 'cash' || order.method === 'instapay' || order.method === 'vodafone') ? (order.method === 'cash' ? 'etisalat' : order.method) : 'etisalat';
+  // order is null until the row arrives: reading it here used to kill the whole script
+  var method = (order && (order.method === 'cash' || order.method === 'instapay' || order.method === 'vodafone')) ? (order.method === 'cash' ? 'etisalat' : order.method) : 'etisalat';
 
   function $(s){ return document.querySelector(s); }
   function txt(s, v){ var e = $(s); if (e) e.textContent = v; }
@@ -1000,7 +1001,7 @@ window.WZDB = (function(){
     $('#fRow').classList.add('is-on');
     $('#drop').style.display = 'none';
     $('#sendBtn').disabled = false;
-    $('#whyTxt').textContent = 'تمام، ارفع الصورة وابعت التحويل';
+    $('#whyTxt').textContent = 'تم اختيار الصورة — ابعت التحويل';
     var o = window.WZ && WZ.get(order.id);
     if (o) WZ.patch(order.id, { screenshot: f.name });
   });
