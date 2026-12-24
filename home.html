@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="wasali-build" content="wz-home-2026-12-23-h18">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — الرئيسية</title>
@@ -643,6 +646,35 @@ window.WZDB = (function(){
     return { id: s.user.id, email: s.user.email, role: cache.role, profile: cache.profile || null };
   }
 
+  // a transposed pair puts Egypt's latitude in the longitude column; inside Egypt lat < lng almost always
+  // one place decides how an address is shown: never a bare coordinate pair
+  function addressText(v){
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return 'الموقع متحدد على الخريطة';
+    if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return 'الموقع متحدد على الخريطة';
+    return t;
+  }
+  // the number alone: whole pounds print without a decimal part
+  function moneyNum(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var v = Number(n);
+    var str = (Math.round(v * 100) % 100 === 0) ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    return str.replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+  }
+  // one place decides how money is shown: Arabic-Indic digits, one unit, bidi-isolated
+  function moneyText(n){
+    if (n == null || n === '' || !isFinite(Number(n))) return '';
+    var d = String(Math.round(Number(n) * 100) / 100).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'[+c]; });
+    return '<bdi dir="rtl">' + d + ' ج.م</bdi>';
+  }
+  function fixPair(la, ln){
+    var a = (la == null || la === '') ? null : Number(la);
+    var b = (ln == null || ln === '') ? null : Number(ln);
+    if (a === null || b === null || !isFinite(a) || !isFinite(b)) return { lat: null, lng: null };
+    if (Math.abs(a) > 90) return { lat: b, lng: a };          // obvious transposition
+    if (a > b && a > 22 && a < 32 && b > 22 && b < 32) return { lat: b, lng: a };  // Egypt heuristic
+    return { lat: a, lng: b };
+  }
   function mapOrder(o){
     return {
       id: '#' + String(o.order_no || '').replace(/^WS-/, ''),
@@ -650,17 +682,18 @@ window.WZDB = (function(){
       orderNo: o.order_no,
       type: o.kind,
       title: o.title || (o.items && o.items[0] && o.items[0].name) || 'طلب',
-      from: o.pickup_address,
-      to: o.dropoff_address,
-      lat: o.pickup_lat, lng: o.pickup_lng,
-      toLat: o.dropoff_lat, toLng: o.dropoff_lng,
+      from: addressText(o.pickup_address),
+      to: addressText(o.dropoff_address),
+      lat: fixPair(o.pickup_lat, o.pickup_lng).lat, lng: fixPair(o.pickup_lat, o.pickup_lng).lng,
+      toLat: fixPair(o.dropoff_lat, o.dropoff_lng).lat, toLng: fixPair(o.dropoff_lat, o.dropoff_lng).lng,
       customer: o.customer_name,
       phone: o.customer_phone,
-      method: o.payment_method || 'cash',
+      method: o.payment_method || '',
       price: o.price != null ? Number(o.price) : (o.delivery_fee != null ? Number(o.delivery_fee) : null),
       status: pageStatus(o.status),
       dbStatus: o.status,
       approved: o.approved === true,
+      priceAgreedAt: o.price_agreed_at || null,
       approvedAt: o.approved_at || null,
       courier: o.courier_id || null,
       driverStage: o.status === 'picked_up' ? 'picked' : (o.status === 'delivered' ? 'delivered' : (o.courier_id ? 'accepted' : '')),
@@ -908,7 +941,7 @@ window.WZDB = (function(){
   }
   setTimeout(function(){ try { guardSession(); } catch(e){} } , 400);
   setTimeout(function(){ try { applyShopSettings(); } catch(e){} }, 500);
-  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
+  return { sb: sb, lastError: lastError, lastErrorText: lastErrorText, dbErrorText: dbErrorText, guardSession: guardSession, confirmPrice: confirmPrice, applyShopSettings: applyShopSettings, addressText: addressText, moneyText: moneyText, moneyNum: moneyNum, customers: customers, createAccount: createAccount, session: session, me: me, orders: orders, createOrder: createOrder, update: update,
            setStatus: setStatus, setPrice: setPrice, settings: settings, saveSettings: saveSettings, proof: proof, submitProof: submitProof, payCash: payCash, uploadReceipt: uploadReceipt, receiptUrl: receiptUrl,
            couriers: couriers, favorites: favorites, addFavorite: addFavorite, removeFavorite: removeFavorite,
            pageStatus: pageStatus, mapOrder: mapOrder };
