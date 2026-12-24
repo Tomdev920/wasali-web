@@ -628,6 +628,6 @@ window.addEventListener('resize', fit);
 })();
 </script>
 
-<script>(function(){try{var q=new URLSearchParams(location.search);if(q.get("tab")==="login"||q.get("next")){var b=document.querySelector('.wz-tab[data-tab="login"]');if(b)b.click();}}catch(e){}})();</script>
+<script>(function(){function go(){try{var q=new URLSearchParams(location.search);if(q.get("tab")==="login"||q.get("next")){var b=document.querySelector('.wz-tab[data-tab="login"]');if(b&&b.getAttribute("aria-selected")!=="true")b.click();}}catch(e){}}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}setTimeout(go,400);setTimeout(go,1200);})();</script>
 </body>
 </html>

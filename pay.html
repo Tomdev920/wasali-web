@@ -478,7 +478,7 @@ img,svg{max-width:100%}
 <main>
   <div class="wrap" id="payMissing" hidden style="padding:48px 20px;text-align:center">
     <h2 style="font-size:20px;font-weight:800;color:var(--navy);margin-bottom:8px">الطلب مش موجود</h2>
-    <p style="font-size:13.5px;color:var(--grey);font-weight:700;line-height:1.8">مفيش طلب بالرقم ده في حسابك، فمفيش حاجة تدفعها.</p>
+    <p style="font-size:13.5px;color:var(--grey);font-weight:700;line-height:1.8">مفيش طلب بالرقم ده في حسابك — يمكن اللينك قديم أو الطلب اتشال، فمفيش حاجة تدفعها.</p>
     <a href="orders.html" style="display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:14px">روح لطلباتي</a>
   </div>
   <div class="wrap pay" id="payBody">
@@ -1099,6 +1099,8 @@ window.WZDB = (function(){
         return String(o.orderNo || '').toLowerCase().indexOf(want) !== -1 || o.id === id || o.uuid === id;
       })[0];
       order = hit; READ_DONE = true;
+      // an old or deleted order id must not sit on «بنقرا الطلب…» forever
+      if (!hit) { showMissing(); document.body.classList.remove('boot'); return; }
       method = (hit.method === 'instapay' || hit.method === 'vodafone' || hit.method === 'etisalat') ? hit.method : 'etisalat';
       paintOrder(); paintMethod(); gate();
       document.body.classList.remove('boot');
