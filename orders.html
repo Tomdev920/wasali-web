@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="wasali-build" content="wz-orders-2026-12-23-12">
+<meta name="wasali-build" content="wz-orders-2026-12-23-13">
 <meta name="theme-color" content="#FB6410">
 <title>وصلي — طلباتي</title>
 <style>
@@ -832,8 +832,8 @@ window.WZDB = (function(){
   var METHOD = { cash: 'كاش عند التسليم', etisalat: 'اتصالات كاش', vodafone: 'فودافون كاش', instapay: 'انستاباي' };
 
   // one demo order so the page shows the chain before anything is submitted
-  var DBLIST = null;
-  function all(){ return DBLIST || (window.WZ ? WZ.all() : []); }
+  var DBLIST = null, DBREAD = false;
+  function all(){ if (DBREAD) return DBLIST || []; return (window.WZ ? WZ.all() : []); }
   function setStatus(id, s, extra){
     if (DBLIST && window.WZDB) return WZDB.setStatus(id, s, extra);
     if (window.WZ) return WZ.setStatus(id, s, extra);
@@ -842,7 +842,15 @@ window.WZDB = (function(){
     if (!window.WZDB) return;
     try {
       var l = await WZDB.orders();
-      if (l && l.length) { DBLIST = l; paintAll(); }
+      DBREAD = true; DBLIST = l || []; paintAll();
+    } catch(e) {}
+  })();
+  (function(){
+    try {
+      var k = 'wz_orders_v1', raw = JSON.parse(localStorage.getItem(k) || '[]') || [];
+      var DEMO = { '#2845': 1, '#2846': 1, '#2847': 1 };
+      var kept = raw.filter(function(o){ return !DEMO[String(o && o.id)]; });
+      if (kept.length !== raw.length) localStorage.setItem(k, JSON.stringify(kept));
     } catch(e) {}
   })();
   var LIVE = all();
@@ -861,6 +869,8 @@ window.WZDB = (function(){
       return;
     }
     if (sec) sec.hidden = false;
+    var nl = document.getElementById('noLive');
+    if (nl) nl.hidden = true;
     var t = document.getElementById('liveTitle'); if (t) t.textContent = cur.title || 'طلب جديد';
     var pr = document.getElementById('livePrice'); if (pr) pr.textContent = (cur.price ? 'ج. ' + AR(cur.price) : 'السعر لسه');
     var me = document.getElementById('liveMethod'); if (me) me.textContent = METHOD[cur.method] || METHOD.cash;
